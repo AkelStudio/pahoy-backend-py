@@ -1,6 +1,8 @@
 import os
-import os
 from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -100,8 +102,23 @@ AUTH_USER_MODEL = 'accounts.User'
 # AWS Cognito Configuration
 # -----------------------------------------------------------------------------
 AWS_REGION = os.getenv('AWS_REGION', 'us-east-1')
+
+# Validate required Cognito configuration
 COGNITO_USER_POOL_ID = os.getenv('COGNITO_USER_POOL_ID')
 COGNITO_USER_POOL_CLIENT_ID = os.getenv('COGNITO_USER_POOL_CLIENT_ID')
+
+if not COGNITO_USER_POOL_ID:
+    raise ValueError(
+        'COGNITO_USER_POOL_ID is not set. Set it in your environment variables. '
+        'Example: COGNITO_USER_POOL_ID=us-east-1_HmFVkjkHu'
+    )
+
+if not COGNITO_USER_POOL_CLIENT_ID:
+    raise ValueError(
+        'COGNITO_USER_POOL_CLIENT_ID is not set. Set it in your environment variables. '
+        'Example: COGNITO_USER_POOL_CLIENT_ID=3vj9qg2hup78rijul0gfhmdbel'
+    )
+
 COGNITO_ISSUER = f'https://cognito-idp.{AWS_REGION}.amazonaws.com/{COGNITO_USER_POOL_ID}'
 
 SIMPLE_JWT = {
