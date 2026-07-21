@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 import boto3
+from django.core.exceptions import ImproperlyConfigured
 
 from .authentication import CognitoJWTAuthentication
 from .serializers import LoginSerializer, RegisterSerializer, TokenRefreshSerializer
@@ -16,7 +17,7 @@ class LoginView(APIView):
     """Login endpoint for user authentication
 
     POST /accounts/login/
-    - Accepts username and password
+    - Accepts username (email) and password
     - Validates credentials using LoginSerializer
     - Generates JWT tokens for authenticated users
     - Returns access and refresh tokens in response
@@ -158,14 +159,16 @@ class RegisterView(APIView):
         """
         cognito_client = boto3.client(
             'cognito-idp',
-            region_name=settings.AWS_REGION
+            region_name=settings.AWS_REGION,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY
         )
 
         # AdminCreateUser creates a user in Cognito
         # We'll set temporary password and force change on first login
         response = cognito_client.admin_create_user(
             UserPoolId=settings.COGNITO_USER_POOL_ID,
-            Username=username,
+            Username=email, # previously username
             UserAttributes=[
                 {'Name': 'email', 'Value': email},
                 {'Name': 'email_verified', 'Value': 'true'}
@@ -177,7 +180,7 @@ class RegisterView(APIView):
         # Set permanent password for the user
         cognito_client.admin_set_user_password(
             UserPoolId=settings.COGNITO_USER_POOL_ID,
-            Username=username,
+            Username=email, # previously username
             Password=password,
             Permanent=True
         )

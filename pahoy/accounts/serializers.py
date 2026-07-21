@@ -9,6 +9,7 @@ class LoginSerializer(serializers.Serializer):
     the authenticated user object on success.
     """
     username = serializers.CharField(max_length=150, required=True)
+    email = serializers.EmailField(required=True)
     password = serializers.CharField(max_length=128, required=True, write_only=True)
 
     def validate(self, attrs):
@@ -19,12 +20,13 @@ class LoginSerializer(serializers.Serializer):
         Raises ValidationError on failure.
         """
         username = attrs.get('username')
+        email = attrs.get('email')
         password = attrs.get('password')
 
         # Validate both fields are present
         if not username or not password:
             raise serializers.ValidationError(
-                'Both username and password are required'
+                'Both username, email and password are required'
             )
 
         # Authenticate user using Django's authentication system

@@ -101,6 +101,9 @@ AUTH_USER_MODEL = 'accounts.User'
 # -----------------------------------------------------------------------------
 # AWS Cognito Configuration
 # -----------------------------------------------------------------------------
+AWS_ACCESS_KEY_ID = os.getenv('AWS_ACCESS_KEY_ID')
+AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY')
+
 AWS_REGION = os.getenv('AWS_REGION', 'us-east-1')
 
 # Validate required Cognito configuration
@@ -121,9 +124,13 @@ if not COGNITO_USER_POOL_CLIENT_ID:
 
 COGNITO_ISSUER = f'https://cognito-idp.{AWS_REGION}.amazonaws.com/{COGNITO_USER_POOL_ID}'
 
+# -----------------------------------------------------------------------------
+# Simple JWT Configuration
+# -----------------------------------------------------------------------------
 SIMPLE_JWT = {
-    'ALGORITHM': 'RS256',
-    'JWK_URL': f'{COGNITO_ISSUER}/.well-known/jwks.json',
+    'ALGORITHM': 'HS256',
+    'SIGNING_KEY': SECRET_KEY,
+    'VERIFYING_KEY': SECRET_KEY,
     'ISSUER': COGNITO_ISSUER,
     'AUDIENCE': COGNITO_USER_POOL_CLIENT_ID,
     'USER_ID_CLAIM': 'sub',
