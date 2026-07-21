@@ -1,13 +1,14 @@
-import boto3
-from botocore.exceptions import ClientError
-
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from botocore.exceptions import ClientError
 from rest_framework import status
-from rest_framework.permissions import AllowAny
-from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
+import boto3
+
+from .authentication import CognitoJWTAuthentication
 from .serializers import LoginSerializer, RegisterSerializer, TokenRefreshSerializer
 
 
@@ -25,6 +26,7 @@ class LoginView(APIView):
     """
 
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         """Handle user login
@@ -67,6 +69,7 @@ class TokenRefreshView(APIView):
     """
 
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         """Handle token refresh
@@ -94,6 +97,7 @@ class RegisterView(APIView):
     """
 
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         """Handle user registration
@@ -202,11 +206,6 @@ class RegisterView(APIView):
         return user
 
 
-from rest_framework.permissions import IsAuthenticated
-
-from .authentication import CognitoJWTAuthentication
-
-
 class LogoutView(APIView):
     """Logout endpoint
 
@@ -228,4 +227,46 @@ class LogoutView(APIView):
 
         Returns success message indicating user has been logged out.
         """
-        return Response({'message': 'Logged out successfully'})
+        return Response(
+            {'message': 'Logged out successfully'},
+            status=status.HTTP_200_OK
+        )
+
+
+class UserDetailView(APIView):
+    """User detail endpoint
+
+    GET /accounts/user/
+    - Requires authentication via CognitoJWTAuthentication
+    - Returns current user details
+    - Requires IsAuthenticated permission
+
+    Returns user details including:
+    - id (UUID as string)
+    - username
+    - email
+    - is_active
+    - is_staff
+
+    Requires: Authentication via CognitoJWTAuthentication
+    Permission: IsAuthenticated
+    """
+
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [CognitoJWTAuthentication]
+
+    def get(self, request):
+        """Retrieve current user details
+
+        Returns the authenticated user's information in a
+        dictionary format with UUID converted to string.
+        """
+        user = request.user
+
+        return Response({
+            'id': str(user.id),
+            'username': user.username,
+            'email': user.email,
+            'is_active': user.is_active,
+            'is_staff': user.is_staff,
+        })
