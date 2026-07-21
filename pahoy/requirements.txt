@@ -6,6 +6,7 @@ cryptography==49.0.0
 Django==6.0.7
 djangorestframework==3.17.1
 djangorestframework_simplejwt==5.5.1
+hypothesis==6.116.0
 jmespath==1.1.0
 psycopg2-binary==2.9.12
 pycparser==3.0
