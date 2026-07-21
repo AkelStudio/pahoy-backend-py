@@ -9,7 +9,7 @@ import uuid
 username_strategy = st.text(
     min_size=1,
     max_size=150,
-    alphabet=st.characters(blacklist_characters=' @\n\r\t')
+    alphabet=st.characters(blacklist_characters=' @\n\r\t\x00')
 ).filter(lambda x: len(x) > 0)
 
 
@@ -67,7 +67,7 @@ class UserManagerTestCase(HypothesisTestCase):
         # Clean up
         user.delete()
 
-    @given(username_strategy, email_strategy)
+    @given(username=username_strategy, email=email_strategy)
     @settings(deadline=None)
     def test_user_has_uuid4_primary_key(self, username, email):
         """
@@ -241,3 +241,84 @@ class UserManagerTestCase(HypothesisTestCase):
                 email=self.email,
                 password=self.password
             )
+
+
+class SessionAuthenticationBackendTestCase(TestCase):
+    """Test cases for SessionAuthenticationBackend class"""
+
+    def setUp(self):
+        """Set up test data"""
+        self.username = 'testuser'
+        self.email = 'test@example.com'
+        self.password = 'testpass123'
+        self.user = User.objects.create_user(
+            username=self.username,
+            email=self.email,
+            password=self.password
+        )
+
+    def test_authenticate_with_valid_credentials(self):
+        """Test authentication with valid username and password"""
+        from accounts.authentication import SessionAuthenticationBackend
+        
+        backend = SessionAuthenticationBackend()
+        user = backend.authenticate(
+            request=None,
+            username=self.username,
+            password=self.password
+        )
+        
+        self.assertEqual(user, self.user)
+
+    def test_authenticate_with_invalid_password(self):
+        """Test authentication with invalid password"""
+        from accounts.authentication import SessionAuthenticationBackend
+        
+        backend = SessionAuthenticationBackend()
+        user = backend.authenticate(
+            request=None,
+            username=self.username,
+            password='wrongpassword'
+        )
+        
+        self.assertIsNone(user)
+
+    def test_authenticate_with_nonexistent_user(self):
+        """Test authentication with nonexistent user"""
+        from accounts.authentication import SessionAuthenticationBackend
+        
+        backend = SessionAuthenticationBackend()
+        user = backend.authenticate(
+            request=None,
+            username='nonexistentuser',
+            password=self.password
+        )
+        
+        self.assertIsNone(user)
+
+    def test_get_user_with_valid_id(self):
+        """Test retrieving user by primary key"""
+        from accounts.authentication import SessionAuthenticationBackend
+        
+        backend = SessionAuthenticationBackend()
+        user = backend.get_user(self.user.id)
+        
+        self.assertEqual(user, self.user)
+
+    def test_get_user_with_invalid_id(self):
+        """Test retrieving user with invalid primary key"""
+        from accounts.authentication import SessionAuthenticationBackend
+        
+        backend = SessionAuthenticationBackend()
+        user = backend.get_user(uuid.uuid4())
+        
+        self.assertIsNone(user)
+
+    def test_get_user_with_string_id(self):
+        """Test retrieving user with string ID"""
+        from accounts.authentication import SessionAuthenticationBackend
+        
+        backend = SessionAuthenticationBackend()
+        user = backend.get_user(str(self.user.id))
+        
+        self.assertEqual(user, self.user)
