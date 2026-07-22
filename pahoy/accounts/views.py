@@ -7,6 +7,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
 from .serializers import RegisterSerializer, LoginSerializer, UserSerializer
+from .models import User
 
 
 class RegisterView(APIView):
@@ -139,6 +140,84 @@ class UserDetailView(APIView):
         return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
 
 
+class ChangeEmailView(APIView):
+    """
+    API view for changing user email.
+
+    Requires authenticated session.
+    Returns 200 OK on success, 400 Bad Request on validation error, 401 Unauthorized if not authenticated.
+
+    Request body:
+        {
+            "password": "string (required, current password for verification)",
+            "new_email": "string (required, valid email, unique)",
+            "new_email_confirm": "string (required, must match new_email)"
+        }
+
+    POST /api/auth/change-email/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        """
+        Handle email change request.
+
+        Args:
+            request: DRF Request object with password and new email
+
+        Returns:
+            Response: 200 OK on successful email change
+            Response: 400 Bad Request with errors on validation failure
+            Response: 401 Unauthorized if not authenticated
+        """
+        user = request.user
+
+        password = request.data.get("password")
+        new_email = request.data.get("new_email")
+        new_email_confirm = request.data.get("new_email_confirm")
+
+        if not password:
+            return Response(
+                {"password": "Current password is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not new_email:
+            return Response(
+                {"new_email": "New email is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not new_email_confirm:
+            return Response(
+                {"new_email_confirm": "Email confirmation is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if new_email != new_email_confirm:
+            return Response(
+                {"new_email_confirm": "Emails do not match"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not user.check_password(password):
+            return Response(
+                {"password": "Current password is incorrect"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            user.email = new_email
+            user.save()
+        except Exception:
+            return Response(
+                {"new_email": "Email is already in use"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return Response(status=status.HTTP_200_OK)
+
+
 class ChangePasswordView(APIView):
     """
     API view for changing user password.
@@ -214,3 +293,50 @@ class ChangePasswordView(APIView):
         user.set_password(new_password)
         user.save()
         return Response(status=status.HTTP_200_OK)
+
+
+class DeleteUserView(APIView):
+    """
+    API view for deleting user account.
+
+    Requires authenticated session and current password for confirmation.
+    Returns 204 No Content on success, 400 Bad Request on validation error, 401 Unauthorized if not authenticated.
+
+    Request body:
+        {
+            "password": "string (required, current password for confirmation)"
+        }
+
+    DELETE /api/auth/delete-account/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+        """
+        Handle account deletion request.
+
+        Args:
+            request: DRF Request object with current password
+
+        Returns:
+            Response: 204 No Content on successful deletion
+            Response: 400 Bad Request if password is incorrect
+            Response: 401 Unauthorized if not authenticated
+        """
+        user = request.user
+        password = request.data.get("password")
+
+        if not password:
+            return Response(
+                {"password": "Current password is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not user.check_password(password):
+            return Response(
+                {"password": "Current password is incorrect"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
