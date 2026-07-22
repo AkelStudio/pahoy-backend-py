@@ -19,6 +19,9 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 - `POST /api/auth/login/` - Login and create session
 - `POST /api/auth/logout/` - Logout and terminate session
 - `GET /api/auth/user/` - Get authenticated user profile
+- `POST /api/auth/change-password/` - Change user password
+- `POST /api/auth/change-email/` - Change user email
+- `DELETE /api/auth/delete-account/` - Delete user account
 
 #### Admin
 - `GET /admin/` - Django admin interface
@@ -67,8 +70,7 @@ pip install -r requirements.txt
 ```
 
 4. Configure environment variables:
-- Copy `.env.example` to `.env` (if available)
-- Set required environment variables
+- Ensure `.env` file exists with required environment variables
 
 5. Set up database:
 ```bash
@@ -92,7 +94,7 @@ python manage.py runserver
 ```
 pahoy-backend/
 ├── pahoy/
-│   ├── accounts/              # User accounts app
+│   ├── accounts/              # User accounts app (IN DEVELOPMENT)
 │   │   ├── models.py         # Custom User model
 │   │   ├── views.py          # Authentication views
 │   │   ├── serializers.py    # DRF serializers
@@ -104,25 +106,41 @@ pahoy-backend/
 │   │   └── prod.py           # Production settings
 │   └── manage.py
 ├── .env                      # Environment variables
+├── .gitignore                # Git ignore rules
 ├── requirements.txt          # Python dependencies
 └── README.md
 ```
 
-## Current Status
+## Application Status
 
-- ✅ Custom User model with UUID primary keys
-- ✅ User registration with validation
-- ✅ Session-based authentication
-- ✅ Login/logout endpoints
-- ✅ CORS handling
-- ✅ Django REST Framework integration
-- 🚧 Profile models (ClientProfile, TalentProfile)
-- 🚧 Gig management
-- 🚧 Contract management
-- 🚧 Review system
-- 🚧 Chat functionality
-- 🚧 Billing & Payment
-- 🚧 Blog & Knowledge Base
+### ✅ Completed
+
+- **Accounts App** - User authentication and management
+  - Custom User model with UUID primary keys
+  - Session-based authentication
+  - User registration with validation (password strength, username/email uniqueness)
+  - Login/logout endpoints
+  - User profile retrieval
+  - Django admin interface configured
+
+### 🚧 In Development
+
+- **Profile App** - Extended user information
+  - Profile model (geolocation, photo, birth_date, nationality, ID document)
+  - ClientProfile model (billing method integration)
+  - TalentProfile model (payment method integration)
+  - Skill model for talent profiles
+
+### � Planned
+
+- **Gig App** - Gig creation and management
+- **Contract App** - Gig contract lifecycle management
+- **Review App** - Client and talent review system
+- **Chat App** - Real-time messaging via WebSockets
+- **Billing App** - Client billing methods
+- **Payment App** - Talent payment processing
+- **Blog App** - Platform posts management
+- **Knowledge Base App** - Q&A system
 
 ## API Usage Examples
 
@@ -160,6 +178,39 @@ curl -X POST http://localhost:8000/api/auth/logout/ \
   -H "Cookie: sessionid=your-session-id"
 ```
 
+### Change Password
+```bash
+curl -X POST http://localhost:8000/api/auth/change-password/ \
+  -H "Content-Type: application/json" \
+  -H "Cookie: sessionid=your-session-id" \
+  -d '{
+    "current_password": "current_password123",
+    "new_password": "new_password123",
+    "new_password_confirm": "new_password123"
+  }'
+```
+
+### Change Email
+```bash
+curl -X POST http://localhost:8000/api/auth/change-email/ \
+  -H "Content-Type: application/json" \
+  -H "Cookie: sessionid=your-session-id" \
+  -d '{
+    "new_email": "newemail@example.com",
+    "password": "password123"
+  }'
+```
+
+### Delete Account
+```bash
+curl -X DELETE http://localhost:8000/api/auth/delete-account/ \
+  -H "Content-Type: application/json" \
+  -H "Cookie: sessionid=your-session-id" \
+  -d '{
+    "password": "password123"
+  }'
+```
+
 ## Common Commands
 
 ```bash
@@ -181,6 +232,13 @@ python manage.py createsuperuser
 # Check for issues
 python manage.py check
 ```
+
+## Development Notes
+
+- **Commit Format**: Angular Conventional Commits (e.g., `feat:`, `fix:`, `refactor:`)
+- **Environment Files**: `base.py` → `dev.py` or `prod.py` inheritance chain
+- **Database**: PostgreSQL with PostGIS extension required for geolocation features
+- **Virtual Environment**: Located at `pahoy-backend/.venv`
 
 ## License
 
