@@ -17,6 +17,21 @@ class UserManager(BaseUserManager):
         user.save(using=self._db)
         return user
 
+    def create_anonymous_user(self, password=None, **extra_fields):
+        """Creates and returns an anonymous user."""
+
+        username = uuid.uuid4
+        user = self.model(
+            username=username,
+            email=f"{username}@pahoy.online",
+            is_active=False,
+            **extra_fields
+            )
+        user.set_password(password)
+        user.save(using=self._db)
+
+        return user
+
     def create_superuser(self, username, email, password=None, **extra_fields):
         """Creates and returns a superuser."""
         extra_fields.setdefault("is_staff", True)
@@ -56,6 +71,7 @@ class User(AbstractBaseUser):
         auto_now=True,
         help_text="Timestamp when the user was last updated"
     )
+    # last_login already included in AbstractBaseUser
     is_staff = models.BooleanField(
         default=False,
         help_text="Designates whether the user can access the admin site"
