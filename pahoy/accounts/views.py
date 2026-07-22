@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .serializers import RegisterSerializer, LoginSerializer, UserSerializer
+from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, ChangeEmailSerializer
 
 
 class RegisterView(APIView):
@@ -169,52 +169,16 @@ class ChangeEmailView(APIView):
             Response: 400 Bad Request with errors on validation failure
             Response: 401 Unauthorized if not authenticated
         """
-        user = request.user
-
-        password = request.data.get("password")
-        new_email = request.data.get("new_email")
-        new_email_confirm = request.data.get("new_email_confirm")
-
-        if not password:
-            return Response(
-                {"password": "Current password is required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not new_email:
-            return Response(
-                {"new_email": "New email is required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not new_email_confirm:
-            return Response(
-                {"new_email_confirm": "Email confirmation is required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if new_email != new_email_confirm:
-            return Response(
-                {"new_email_confirm": "Emails do not match"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not user.check_password(password):
-            return Response(
-                {"password": "Current password is incorrect"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        try:
-            user.email = new_email
+        serializer = ChangeEmailSerializer(
+            data=request.data,
+            context={"user": request.user}
+        )
+        if serializer.is_valid():
+            user = request.user
+            user.email = serializer.validated_data["new_email"]
             user.save()
-        except Exception:
-            return Response(
-                {"new_email": "Email is already in use"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        return Response(status=status.HTTP_200_OK)
+            return Response(status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ChangePasswordView(APIView):
