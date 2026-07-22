@@ -6,7 +6,13 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .serializers import RegisterSerializer, LoginSerializer, UserSerializer, ChangeEmailSerializer
+from .serializers import (
+    RegisterSerializer,
+    LoginSerializer,
+    UserSerializer,
+    ChangeEmailSerializer,
+    ChangePasswordSerializer,
+)
 
 
 class RegisterView(APIView):
@@ -211,51 +217,16 @@ class ChangePasswordView(APIView):
             Response: 400 Bad Request with errors on validation failure
             Response: 401 Unauthorized if not authenticated
         """
-        user = request.user
-
-        current_password = request.data.get("current_password")
-        new_password = request.data.get("new_password")
-        new_password_confirm = request.data.get("new_password_confirm")
-
-        if not current_password:
-            return Response(
-                {"current_password": "Current password is required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not new_password:
-            return Response(
-                {"new_password": "New password is required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not new_password_confirm:
-            return Response(
-                {"new_password_confirm": "Password confirmation is required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if new_password != new_password_confirm:
-            return Response(
-                {"new_password_confirm": "Passwords do not match"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if len(new_password) < 8:
-            return Response(
-                {"new_password": "Password must be at least 8 characters"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not user.check_password(current_password):
-            return Response(
-                {"current_password": "Current password is incorrect"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        user.set_password(new_password)
-        user.save()
-        return Response(status=status.HTTP_200_OK)
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={"user": request.user}
+        )
+        if serializer.is_valid():
+            user = request.user
+            user.set_password(serializer.validated_data["new_password"])
+            user.save()
+            return Response(status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class DeleteUserView(APIView):
