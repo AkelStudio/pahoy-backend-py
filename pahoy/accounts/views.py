@@ -53,10 +53,16 @@ class LoginView(APIView):
     """
     API view for user login.
     
-    POST /api/auth/login/
-    
-    Authenticates user and creates a session.
+    Accepts username and password fields.
     Returns 200 OK with user data on success, 401 Unauthorized on failure.
+    
+    Request body:
+        {
+            "username": "string (required)",
+            "password": "string (required)"
+        }
+    
+    POST /api/auth/login/
     """
     permission_classes = []  # Allow unauthenticated login
     
@@ -83,10 +89,10 @@ class LogoutView(APIView):
     """
     API view for user logout.
     
-    POST /accounts/logout/
-    
-    Terminates the current session.
+    Requires active session (no request body needed).
     Returns 200 OK on success.
+    
+    POST /api/auth/logout/
     """
     authentication_classes = []
     permission_classes = []
@@ -110,9 +116,10 @@ class UserDetailView(APIView):
     """
     API view for retrieving authenticated user profile.
     
-    GET /accounts/user/
+    Requires authentication via session. No request body needed.
+    Returns 200 OK with user data, or 401 Unauthorized if not authenticated.
     
-    Requires authentication. Returns user profile data or 401 Unauthorized.
+    GET /api/auth/user/
     """
     
     permission_classes = [IsAuthenticated]
