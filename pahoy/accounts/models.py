@@ -32,26 +32,77 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    username = models.CharField(max_length=150, unique=True)
-    email = models.EmailField(unique=True)
-    password = models.CharField(max_length=128)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    is_staff = models.BooleanField(default=False)
-    is_admin = models.BooleanField(default=False)
-    is_active = models.BooleanField(default=True)
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+        help_text="UUID4 primary key for the user"
+    )
+    username = models.CharField(
+        max_length=150,
+        unique=True,
+        help_text="Unique username for the user"
+    )
+    email = models.EmailField(
+        unique=True,
+        help_text="Unique email address for the user"
+    )
+    # Password field is inherited from AbstractBaseUser and handled by Django
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        help_text="Timestamp when the user was created"
+    )
+    updated_at = models.DateTimeField(
+        auto_now=True,
+        help_text="Timestamp when the user was last updated"
+    )
+    is_staff = models.BooleanField(
+        default=False,
+        help_text="Designates whether the user can access the admin site"
+    )
+    is_admin = models.BooleanField(
+        default=False,
+        help_text="Designates whether the user has admin privileges"
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Designates whether the user account is active"
+    )
 
     objects = UserManager()
 
     USERNAME_FIELD = "username"
     REQUIRED_FIELDS = ["email"]
 
+    class Meta:
+        verbose_name = "User"
+        verbose_name_plural = "Users"
+
     def __str__(self):
+        """String representation of the user."""
         return self.username
 
     def has_perm(self, perm, obj=None):
+        """
+        Check if the user has a specific permission.
+
+        Args:
+            perm: Permission string to check
+            obj: Optional object to check permission against
+
+        Returns:
+            bool: True if the user has the permission
+        """
         return True
 
     def has_module_perms(self, app_label):
+        """
+        Check if the user has permissions for a specific app.
+
+        Args:
+            app_label: The application label to check
+
+        Returns:
+            bool: True if the user has module permissions
+        """
         return True
