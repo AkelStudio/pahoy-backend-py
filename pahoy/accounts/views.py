@@ -12,6 +12,7 @@ from .serializers import (
     UserSerializer,
     ChangeEmailSerializer,
     ChangePasswordSerializer,
+    DeleteUserSerializer,
 )
 
 
@@ -257,20 +258,12 @@ class DeleteUserView(APIView):
             Response: 400 Bad Request if password is incorrect
             Response: 401 Unauthorized if not authenticated
         """
-        user = request.user
-        password = request.data.get("password")
-
-        if not password:
-            return Response(
-                {"password": "Current password is required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not user.check_password(password):
-            return Response(
-                {"password": "Current password is incorrect"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        user.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        serializer = DeleteUserSerializer(
+            data=request.data,
+            context={"user": request.user}
+        )
+        if serializer.is_valid():
+            user = request.user
+            user.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

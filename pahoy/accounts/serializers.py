@@ -303,3 +303,45 @@ class ChangePasswordSerializer(serializers.Serializer):
             )
         
         return attrs
+
+
+class DeleteUserSerializer(serializers.Serializer):
+    """
+    Serializer for user account deletion requests.
+    
+    Validates current password for confirmation.
+    """
+    
+    password = serializers.CharField(
+        required=True,
+        write_only=True,
+        style={"input_type": "password"},
+        label="Current Password"
+    )
+    
+    def validate(self, attrs):
+        """
+        Validate deletion password.
+        
+        Args:
+            attrs: Dictionary of validated field values
+            
+        Returns:
+            dict: Validated attributes if password is correct
+            
+        Raises:
+            ValidationError: If password is incorrect
+        """
+        password = attrs.get("password")
+        
+        if not self.context.get("user"):
+            raise serializers.ValidationError(
+                {"password": "Current password is required"}
+            )
+        
+        if not self.context["user"].check_password(password):
+            raise serializers.ValidationError(
+                {"password": "Current password is incorrect"}
+            )
+        
+        return attrs
