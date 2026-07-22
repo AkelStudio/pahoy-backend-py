@@ -31,5 +31,5 @@ jobs:
           application_name: pahoy-app
           environment_name: pahoy-env
           region: us-east-1
-          version_label: ${{ github.sha }}
+          version_label: ${{ github.sha }}-${{ github.run_attempt }}
           deployment_package: deploy.zip
