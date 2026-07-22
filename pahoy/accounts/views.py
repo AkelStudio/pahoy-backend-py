@@ -12,10 +12,10 @@ from .serializers import RegisterSerializer, LoginSerializer, UserSerializer
 class RegisterView(APIView):
     """
     API view for user registration.
-    
+
     Accepts username, email, password, and password_confirm fields.
     Returns 201 Created on success, 400 Bad Request on validation error.
-    
+
     Request body:
         {
             "username": "string (required, unique)",
@@ -23,18 +23,18 @@ class RegisterView(APIView):
             "password": "string (required, min 8 chars)",
             "password_confirm": "string (required, must match password)"
         }
-    
+
     POST /api/auth/register/
     """
     permission_classes = []  # Allow unauthenticated registration
-    
+
     def post(self, request):
         """
         Handle user registration request.
-        
+
         Args:
             request: DRF Request object with validated data
-            
+
         Returns:
             Response: 201 Created with user data on success
             Response: 400 Bad Request with errors on validation failure
@@ -52,27 +52,27 @@ class RegisterView(APIView):
 class LoginView(APIView):
     """
     API view for user login.
-    
+
     Accepts username and password fields.
     Returns 200 OK with user data on success, 401 Unauthorized on failure.
-    
+
     Request body:
         {
             "username": "string (required)",
             "password": "string (required)"
         }
-    
+
     POST /api/auth/login/
     """
     permission_classes = []  # Allow unauthenticated login
-    
+
     def post(self, request):
         """
         Handle login request.
-        
+
         Args:
             request: DRF Request object with username and password
-            
+
         Returns:
             Response: 200 OK with user data on success
             Response: 401 Unauthorized on authentication failure
@@ -88,23 +88,23 @@ class LoginView(APIView):
 class LogoutView(APIView):
     """
     API view for user logout.
-    
+
     Requires active session (no request body needed).
     Returns 200 OK on success.
-    
+
     POST /api/auth/logout/
     """
     authentication_classes = []
     permission_classes = []
-    
+
     @csrf_exempt
     def post(self, request):
         """
         Handle logout request.
-        
+
         Args:
             request: DRF Request object with active session
-            
+
         Returns:
             Response: 200 OK on successful logout
         """
@@ -115,25 +115,102 @@ class LogoutView(APIView):
 class UserDetailView(APIView):
     """
     API view for retrieving authenticated user profile.
-    
+
     Requires authentication via session. No request body needed.
     Returns 200 OK with user data, or 401 Unauthorized if not authenticated.
-    
+
     GET /api/auth/user/
     """
-    
+
     permission_classes = [IsAuthenticated]
-    
+
     def get(self, request):
         """
         Handle user profile retrieval request.
-        
+
         Args:
             request: DRF Request object with authenticated user
-            
+
         Returns:
             Response: 200 OK with user data
             Response: 401 Unauthorized if not authenticated
         """
         user = request.user
         return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
+
+
+class ChangePasswordView(APIView):
+    """
+    API view for changing user password.
+
+    Requires authenticated session.
+    Returns 200 OK on success, 400 Bad Request on validation error, 401 Unauthorized if not authenticated.
+
+    Request body:
+        {
+            "current_password": "string (required, current password)",
+            "new_password": "string (required, min 8 chars)",
+            "new_password_confirm": "string (required, must match new_password)"
+        }
+
+    POST /api/auth/change-password/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        """
+        Handle password change request.
+
+        Args:
+            request: DRF Request object with current and new password
+
+        Returns:
+            Response: 200 OK on successful password change
+            Response: 400 Bad Request with errors on validation failure
+            Response: 401 Unauthorized if not authenticated
+        """
+        user = request.user
+
+        current_password = request.data.get("current_password")
+        new_password = request.data.get("new_password")
+        new_password_confirm = request.data.get("new_password_confirm")
+
+        if not current_password:
+            return Response(
+                {"current_password": "Current password is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not new_password:
+            return Response(
+                {"new_password": "New password is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not new_password_confirm:
+            return Response(
+                {"new_password_confirm": "Password confirmation is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if new_password != new_password_confirm:
+            return Response(
+                {"new_password_confirm": "Passwords do not match"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if len(new_password) < 8:
+            return Response(
+                {"new_password": "Password must be at least 8 characters"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not user.check_password(current_password):
+            return Response(
+                {"current_password": "Current password is incorrect"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user.set_password(new_password)
+        user.save()
+        return Response(status=status.HTTP_200_OK)
