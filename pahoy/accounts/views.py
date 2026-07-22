@@ -1,3 +1,132 @@
-from django.shortcuts import render
+from django.contrib.auth import login, logout
+from django.views.decorators.csrf import csrf_exempt
 
-# Create your views here.
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+
+from .serializers import RegisterSerializer, LoginSerializer, UserSerializer
+
+
+class RegisterView(APIView):
+    """
+    API view for user registration.
+    
+    Accepts username, email, password, and password_confirm fields.
+    Returns 201 Created on success, 400 Bad Request on validation error.
+    
+    Request body:
+        {
+            "username": "string (required, unique)",
+            "email": "string (required, valid email, unique)",
+            "password": "string (required, min 8 chars)",
+            "password_confirm": "string (required, must match password)"
+        }
+    
+    POST /api/auth/register/
+    """
+    permission_classes = []  # Allow unauthenticated registration
+    
+    def post(self, request):
+        """
+        Handle user registration request.
+        
+        Args:
+            request: DRF Request object with validated data
+            
+        Returns:
+            Response: 201 Created with user data on success
+            Response: 400 Bad Request with errors on validation failure
+        """
+        serializer = RegisterSerializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.save()
+            return Response(
+                UserSerializer(user).data,
+                status=status.HTTP_201_CREATED
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class LoginView(APIView):
+    """
+    API view for user login.
+    
+    POST /api/auth/login/
+    
+    Authenticates user and creates a session.
+    Returns 200 OK with user data on success, 401 Unauthorized on failure.
+    """
+    permission_classes = []  # Allow unauthenticated login
+    
+    def post(self, request):
+        """
+        Handle login request.
+        
+        Args:
+            request: DRF Request object with username and password
+            
+        Returns:
+            Response: 200 OK with user data on success
+            Response: 401 Unauthorized on authentication failure
+        """
+        serializer = LoginSerializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.validated_data["user"]
+            login(request, user)
+            return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_401_UNAUTHORIZED)
+
+
+class LogoutView(APIView):
+    """
+    API view for user logout.
+    
+    POST /accounts/logout/
+    
+    Terminates the current session.
+    Returns 200 OK on success.
+    """
+    authentication_classes = []
+    permission_classes = []
+    
+    @csrf_exempt
+    def post(self, request):
+        """
+        Handle logout request.
+        
+        Args:
+            request: DRF Request object with active session
+            
+        Returns:
+            Response: 200 OK on successful logout
+        """
+        logout(request)
+        return Response(status=status.HTTP_200_OK)
+
+
+class UserDetailView(APIView):
+    """
+    API view for retrieving authenticated user profile.
+    
+    GET /accounts/user/
+    
+    Requires authentication. Returns user profile data or 401 Unauthorized.
+    """
+    
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        """
+        Handle user profile retrieval request.
+        
+        Args:
+            request: DRF Request object with authenticated user
+            
+        Returns:
+            Response: 200 OK with user data
+            Response: 401 Unauthorized if not authenticated
+        """
+        user = request.user
+        return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
