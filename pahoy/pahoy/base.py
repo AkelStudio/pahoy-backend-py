@@ -25,8 +25,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'rest_framework_simplejwt',
-    'accounts'
+    'accounts',
 ]
 
 MIDDLEWARE = [
@@ -99,53 +98,12 @@ STATIC_URL = 'static/'
 AUTH_USER_MODEL = 'accounts.User'
 
 # -----------------------------------------------------------------------------
-# AWS Cognito Configuration
-# -----------------------------------------------------------------------------
-AWS_ACCESS_KEY_ID = os.getenv('AWS_ACCESS_KEY_ID')
-AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY')
-
-AWS_REGION = os.getenv('AWS_REGION', 'us-east-1')
-
-# Validate required Cognito configuration
-COGNITO_USER_POOL_ID = os.getenv('COGNITO_USER_POOL_ID')
-COGNITO_USER_POOL_CLIENT_ID = os.getenv('COGNITO_USER_POOL_CLIENT_ID')
-
-if not COGNITO_USER_POOL_ID:
-    raise ValueError(
-        'COGNITO_USER_POOL_ID is not set. Set it in your environment variables. '
-        'Example: COGNITO_USER_POOL_ID=us-east-1_HmFVkjkHu'
-    )
-
-if not COGNITO_USER_POOL_CLIENT_ID:
-    raise ValueError(
-        'COGNITO_USER_POOL_CLIENT_ID is not set. Set it in your environment variables. '
-        'Example: COGNITO_USER_POOL_CLIENT_ID=3vj9qg2hup78rijul0gfhmdbel'
-    )
-
-COGNITO_ISSUER = f'https://cognito-idp.{AWS_REGION}.amazonaws.com/{COGNITO_USER_POOL_ID}'
-
-# -----------------------------------------------------------------------------
-# Simple JWT Configuration
-# -----------------------------------------------------------------------------
-SIMPLE_JWT = {
-    'ALGORITHM': 'HS256',
-    'SIGNING_KEY': SECRET_KEY,
-    'VERIFYING_KEY': SECRET_KEY,
-    'ISSUER': COGNITO_ISSUER,
-    'AUDIENCE': COGNITO_USER_POOL_CLIENT_ID,
-    'USER_ID_CLAIM': 'sub',
-    'USER_ID_FIELD': 'username',
-    'TOKEN_TYPE_CLAIM': 'token_use',
-    'JTI_CLAIM': None,
-}
-
-# -----------------------------------------------------------------------------
 # Django REST Framework Settings
 # -----------------------------------------------------------------------------
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework.authentication.SessionAuthentication',
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
@@ -157,5 +115,4 @@ REST_FRAMEWORK = {
 # -----------------------------------------------------------------------------
 AUTHENTICATION_BACKENDS = (
     'django.contrib.auth.backends.ModelBackend',
-    'accounts.authentication.SessionAuthenticationBackend',
 )
