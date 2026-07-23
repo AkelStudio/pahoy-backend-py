@@ -7,24 +7,63 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 ### Authentication & User Management
 - Custom user model with UUID primary keys
 - Session-based authentication
-- User registration with validation
+- User registration with validation (password strength, username/email uniqueness)
 - Secure login/logout endpoints
-- Password strength requirements (min 8 characters)
 - Username and email uniqueness enforcement
+
+### Geolocation Features
+- Geospatial queries using PostGIS
+- Search for gigs, skills, and talents within a distance from user location
+- Distance-based ordering of results
 
 ### API Endpoints
 
-#### Authentication
-- `POST /api/auth/register/` - Register a new user
-- `POST /api/auth/login/` - Login and create session
-- `POST /api/auth/logout/` - Logout and terminate session
-- `GET /api/auth/user/` - Get authenticated user profile
-- `POST /api/auth/change-password/` - Change user password
-- `POST /api/auth/change-email/` - Change user email
-- `DELETE /api/auth/delete-account/` - Delete user account
+#### Authentication (`/api/auth/`)
+- `POST /register/` - Register a new user
+- `POST /login/` - Login and create session
+- `POST /logout/` - Logout and terminate session
+- `GET /user/` - Get authenticated user profile
+- `POST /change-password/` - Change user password
+- `POST /change-email/` - Change user email
+- `DELETE /delete-account/` - Delete user account
+- `PATCH /update-location/` - Update user location (geolocation)
 
-#### Admin
-- `GET /admin/` - Django admin interface
+#### Profiles (`/api/profile/`)
+- `GET /retrieve/` - Get authenticated user profile
+- `PATCH /update/` - Update authenticated user profile
+
+#### Skills (`/api/skills/`)
+- `GET /list/?talent=<uuid>` - List skills by talent
+- `GET /retrieve/<uuid:skill_id>/` - Get single skill
+- `POST /create/` - Create skill
+- `PATCH /update/<uuid:skill_id>/` - Update skill
+- `DELETE /delete/<uuid:skill_id>/` - Delete skill
+- `GET /search/?latitude=&longitude=&distance=&search=&proficiency=` - Search skills
+
+#### Gigs (`/api/gigs/`)
+- `GET /list/?talent=<uuid>` - List gigs by talent
+- `GET /retrieve/<uuid:gig_id>/` - Get single gig
+- `POST /create/` - Create gig
+- `PATCH /update/<uuid:gig_id>/` - Update gig
+- `DELETE /delete/<uuid:gig_id>/` - Delete gig
+- `GET /search/?latitude=&longitude=&distance=&search=` - Search gigs by location
+
+#### Contracts (`/api/contracts/`)
+- `GET /list/?client=<uuid>` - List contracts by client
+- `GET /retrieve/<uuid:contract_id>/` - Get single contract
+- `POST /create/` - Create contract
+- `PATCH /update/<uuid:contract_id>/` - Update contract
+- `DELETE /delete/<uuid:contract_id>/` - Delete contract
+
+#### Reviews (`/api/reviews/`)
+- `GET /list/?contract=<uuid>` - Get review by contract
+- `GET /retrieve/<uuid:review_id>/` - Get single review
+- `POST /create/` - Create review
+- `PATCH /update/<uuid:review_id>/` - Update review
+- `DELETE /delete/<uuid:review_id>/` - Delete review
+
+#### Talents (`/api/talents/`)
+- `GET /search/?latitude=&longitude=&distance=` - Search talents by location
 
 ### Development Features
 - CORS handling for cross-origin requests
@@ -32,6 +71,7 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 - PostgreSQL with PostGIS support for geolocation features
 - Environment-specific configuration (dev/prod)
 - Virtual environment setup
+- Django admin interface configured
 
 ## Tech Stack
 
@@ -94,20 +134,61 @@ python manage.py runserver
 ```
 pahoy-backend/
 ├── pahoy/
-│   ├── accounts/              # User accounts app (IN DEVELOPMENT)
+│   ├── accounts/              # User accounts app (COMPLETED)
 │   │   ├── models.py         # Custom User model
 │   │   ├── views.py          # Authentication views
 │   │   ├── serializers.py    # DRF serializers
 │   │   └── urls.py           # Account routes
-│   ├── pahoy/                # Core project settings
+│   ├── blog/                  # Blog app (Post model)
+│   ├── chat/                  # Chat app (WebSocket messages)
+│   ├── clients/               # Client profile app (COMPLETED)
+│   │   ├── models.py         # ClientProfile model
+│   │   └── views.py
+│   ├── contracts/             # Contract app (COMPLETED)
+│   │   ├── models.py         # Contract model
+│   │   ├── serializers.py    # DRF serializers
+│   │   ├── views.py          # CRUD + search
+│   │   └── urls.py           # Contract routes
+│   ├── gigs/                  # Gig app (COMPLETED)
+│   │   ├── models.py         # Gig model
+│   │   ├── serializers.py    # DRF serializers
+│   │   ├── views.py          # CRUD + geolocation search
+│   │   └── urls.py           # Gig routes
+│   ├── pahoy/                 # Core project settings
 │   │   ├── settings.py       # Settings loader
 │   │   ├── base.py           # Base configuration
 │   │   ├── dev.py            # Development settings
 │   │   └── prod.py           # Production settings
+│   ├── profiles/              # Profile app (COMPLETED)
+│   │   ├── models.py         # Profile model with geolocation
+│   │   ├── serializers.py    # DRF serializers
+│   │   ├── views.py          # CRUD + location update
+│   │   └── urls.py           # Profile routes
+│   ├── reviews/               # Review app (COMPLETED)
+│   │   ├── models.py         # ContractCrossReview model
+│   │   ├── serializers.py    # DRF serializers
+│   │   ├── views.py          # CRUD operations
+│   │   └── urls.py           # Review routes
+│   ├── skills/                # Skills app (COMPLETED)
+│   │   ├── models.py         # Skill model
+│   │   ├── serializers.py    # DRF serializers
+│   │   ├── views.py          # CRUD + geolocation search
+│   │   └── urls.py           # Skill routes
+│   ├── talents/               # Talents app (COMPLETED)
+│   │   ├── models.py         # TalentProfile model
+│   │   ├── serializers.py    # DRF serializers
+│   │   ├── views.py          # Location-based search
+│   │   └── urls.py           # Talent routes
 │   └── manage.py
-├── .env                      # Environment variables
-├── .gitignore                # Git ignore rules
-├── requirements.txt          # Python dependencies
+├── .ebextensions/             # Elastic Beanstalk configuration
+│   ├── gdal.config
+│   └── wsgi_override.config
+├── .github/
+│   └── workflows/             # CI/CD workflows
+│       └── deploy.yml
+├── .env                       # Environment variables
+├── .gitignore                 # Git ignore rules
+├── requirements.txt           # Python dependencies
 └── README.md
 ```
 
@@ -115,30 +196,57 @@ pahoy-backend/
 
 ### ✅ Completed
 
-- **Accounts App** - User authentication and management
+- **Accounts App** - User authentication and management (COMPLETED)
   - Custom User model with UUID primary keys
   - Session-based authentication
-  - User registration with validation (password strength, username/email uniqueness)
+  - User registration with validation
   - Login/logout endpoints
   - User profile retrieval
-  - Django admin interface configured
+  - Password and email change
+  - Account deletion
+  - Location update
+
+- **Profiles App** - Extended user information (COMPLETED)
+  - Profile model with geolocation (PointField)
+  - Profile retrieval and update
+  - Location update endpoint
+
+- **Skills App** - Skill management for talents (COMPLETED)
+  - CRUD operations
+  - List by talent
+  - Search with location, text, and proficiency filters
+  - Validation for all fields
+
+- **Gigs App** - Gig creation and management (COMPLETED)
+  - CRUD operations
+  - List by talent
+  - Search with location-based filtering
+  - Image URIs and tags support
+
+- **Contracts App** - Gig contract lifecycle management (COMPLETED)
+  - CRUD operations
+  - Status tracking
+  - Client-Gig relationship
+
+- **Reviews App** - Client and talent review system (COMPLETED)
+  - CRUD operations
+  - Satisfaction scoring (1-5)
+  - Review text fields
+
+- **Talents App** - Talent search (COMPLETED)
+  - Location-based search
+  - Distance-based ordering
+
+- **Clients App** - Client profile management (COMPLETED)
 
 ### 🚧 In Development
 
-- **Profile App** - Extended user information
-  - Profile model (geolocation, photo, birth_date, nationality, ID document)
-  - ClientProfile model (billing method integration)
-  - TalentProfile model (payment method integration)
-  - Skill model for talent profiles
-
-### � Planned
-
-- **Gig App** - Gig creation and management
-- **Contract App** - Gig contract lifecycle management
-- **Review App** - Client and talent review system
 - **Chat App** - Real-time messaging via WebSockets
 - **Billing App** - Client billing methods
 - **Payment App** - Talent payment processing
+
+### 📋 Planned
+
 - **Blog App** - Platform posts management
 - **Knowledge Base App** - Q&A system
 
@@ -178,37 +286,53 @@ curl -X POST http://localhost:8000/api/auth/logout/ \
   -H "Cookie: sessionid=your-session-id"
 ```
 
-### Change Password
+### Update User Location
 ```bash
-curl -X POST http://localhost:8000/api/auth/change-password/ \
+curl -X PATCH http://localhost:8000/api/auth/update-location/ \
   -H "Content-Type: application/json" \
   -H "Cookie: sessionid=your-session-id" \
   -d '{
-    "current_password": "current_password123",
-    "new_password": "new_password123",
-    "new_password_confirm": "new_password123"
+    "latitude": 40.7128,
+    "longitude": -74.0060
   }'
 ```
 
-### Change Email
+### Search Gigs by Location
 ```bash
-curl -X POST http://localhost:8000/api/auth/change-email/ \
-  -H "Content-Type: application/json" \
-  -H "Cookie: sessionid=your-session-id" \
-  -d '{
-    "new_email": "newemail@example.com",
-    "password": "password123"
-  }'
+curl -X GET "http://localhost:8000/api/gigs/search/?latitude=40.7128&longitude=-74.0060&distance=50&search=guitar" \
+  -H "Cookie: sessionid=your-session-id"
 ```
 
-### Delete Account
+### Search Skills by Location
 ```bash
-curl -X DELETE http://localhost:8000/api/auth/delete-account/ \
-  -H "Content-Type: application/json" \
-  -H "Cookie: sessionid=your-session-id" \
-  -d '{
-    "password": "password123"
-  }'
+curl -X GET "http://localhost:8000/api/skills/search/?latitude=40.7128&longitude=-74.0060&distance=50&proficiency=4" \
+  -H "Cookie: sessionid=your-session-id"
+```
+
+### Search Talents by Location
+```bash
+curl -X GET "http://localhost:8000/api/talents/search/?latitude=40.7128&longitude=-74.0060&distance=50" \
+  -H "Cookie: sessionid=your-session-id"
+```
+
+## Geospatial Queries
+
+The project uses PostGIS for geospatial queries:
+
+- `dwithin` - Filter objects within a distance from a point
+- `Distance` - Calculate distance between two points
+- `Point` - Create point geometries from coordinates
+
+Example search query:
+```python
+from django.contrib.gis.geos import Point
+from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.measure import D
+
+client_point = Point(longitude, latitude, srid=4326)
+gigs = Gig.objects.filter(
+    talent__profile__location__dwithin=(client_point, D(km=50))
+).annotate(distance=Distance("talent__profile__location", client_point))
 ```
 
 ## Common Commands
@@ -239,6 +363,7 @@ python manage.py check
 - **Environment Files**: `base.py` → `dev.py` or `prod.py` inheritance chain
 - **Database**: PostgreSQL with PostGIS extension required for geolocation features
 - **Virtual Environment**: Located at `pahoy-backend/.venv`
+- **All views**: Written as Class Based Views (APIView)
 
 ## License
 
