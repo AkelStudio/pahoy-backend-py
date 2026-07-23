@@ -24,9 +24,23 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.gis',
     'rest_framework',
     'corsheaders',
+    'storages',
     'accounts',
+    'blog',
+    'chat',
+    'clients',
+    'contracts',
+    'gigs',
+    'knowledge',
+    'kyc',
+    'profiles',
+    'reviews',
+    'skills',
+    'support',
+    'talents'
 ]
 
 MIDDLEWARE = [
@@ -96,6 +110,10 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+MEDIA_URL = '/media/'
+
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
 # Custom User model
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -155,3 +173,8 @@ CORS_ALLOW_METHODS = [
     'POST',
     'PUT',
 ]
+
+# AWS / S3 Configuration
+
+AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME")
+AWS_S3_REGION_NAME = "us-east-1"
