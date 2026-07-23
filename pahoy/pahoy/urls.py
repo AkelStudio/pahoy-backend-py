@@ -22,6 +22,7 @@ from django.conf.urls.static import static
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls", namespace="accounts")),
+    path("api/profile/", include("profiles.urls", namespace="profiles")),
 ]
 
 # Append static media serving only during development

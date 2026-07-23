@@ -1,3 +1,65 @@
-from django.shortcuts import render
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 
-# Create your views here.
+from .serializers import ProfileUpdateSerializer
+
+
+class ProfileUpdateView(APIView):
+    """
+    API view for updating authenticated user profile.
+    
+    Requires authenticated session. Partial updates supported.
+    Returns 200 OK with updated profile data on success,
+    400 Bad Request on validation error, 401 Unauthorized if not authenticated.
+    
+    Request body (all fields optional):
+        {
+            "first_name": "string (max 70 chars)",
+            "last_name": "string (max 70 chars)",
+            "birth_date": "YYYY-MM-DD",
+            "bio": "string (max 500 chars)",
+            "phone_number": "string (max 15 chars)",
+            "location": {"type": "Point", "coordinates": [longitude, latitude]},
+            "profile_pic": "image file"
+        }
+    
+    PATCH /api/profile/update/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request):
+        """
+        Handle profile update request.
+        
+        Args:
+            request: DRF Request object with profile data
+            
+        Returns:
+            Response: 200 OK with updated profile data on success
+            Response: 400 Bad Request with errors on validation failure
+            Response: 401 Unauthorized if not authenticated
+        """
+        try:
+            profile = request.user.profile
+        except Exception:
+            return Response(
+                {"detail": "Profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        serializer = ProfileUpdateSerializer(
+            profile,
+            data=request.data,
+            partial=True
+        )
+        
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                ProfileUpdateSerializer(profile).data,
+                status=status.HTTP_200_OK
+            )
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
