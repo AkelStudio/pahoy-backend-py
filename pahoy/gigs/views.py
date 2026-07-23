@@ -9,9 +9,9 @@ from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.measure import D
 
 from talents.models import TalentProfile
-from profiles.models import Profile
 from .serializers import (
     GigSerializer,
+    GigListSerializer,
     GigCreateSerializer,
     GigUpdateSerializer,
 )
@@ -89,7 +89,7 @@ class GigRetrieveView(APIView):
     """
     API view for retrieving a single gig object.
     
-    Requires authenticated session and validates gig ownership.
+    Requires authenticated session. Returns the requested gig without ownership validation.
     Returns 200 OK with gig data on success,
     401 Unauthorized if not authenticated, 404 Not Found if gig not found.
     
@@ -108,11 +108,10 @@ class GigRetrieveView(APIView):
         Returns:
             Response: 200 OK with gig data on success
             Response: 401 Unauthorized if not authenticated
-            Response: 403 Forbidden if gig doesn't belong to user
             Response: 404 Not Found if gig doesn't exist
         """
         try:
-            gig = self.get_gig_object(gig_id, request.user)
+            gig = Gig.objects.get(id=gig_id)
             serializer = GigSerializer(gig)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Gig.DoesNotExist:
@@ -120,27 +119,6 @@ class GigRetrieveView(APIView):
                 {"detail": "Gig not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
-
-    def get_gig_object(self, gig_id, user):
-        """
-        Get gig object and verify ownership.
-        
-        Args:
-            gig_id: UUID of the gig
-            user: Request user
-            
-        Returns:
-            Gig: Gig object if ownership verified
-            
-        Raises:
-            Gig.DoesNotExist: If gig doesn't exist or belongs to another user
-        """
-        gig = Gig.objects.get(id=gig_id)
-        
-        if gig.talent.profile.user != user:
-            raise Gig.DoesNotExist
-        
-        return gig
 
 
 class GigCreateView(APIView):
@@ -176,7 +154,7 @@ class GigCreateView(APIView):
             Response: 201 Created with gig data on success
             Response: 400 Bad Request with errors on validation failure
             Response: 401 Unauthorized if not authenticated
-            Response: 403 Forbidden if talent doesn't belong to user
+            Response: 404 Not Found if user has no talent profile
         """
         serializer = GigCreateSerializer(
             data=request.data,
@@ -184,15 +162,16 @@ class GigCreateView(APIView):
         )
         
         if serializer.is_valid():
-            talent = serializer.validated_data["talent"]
-            
-            if talent.profile.user != request.user:
+            from talents.models import TalentProfile
+            try:
+                talent = TalentProfile.objects.get(profile__user=request.user)
+            except TalentProfile.DoesNotExist:
                 return Response(
-                    {"detail": "You can only create gigs for your own talent profile"},
-                    status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Talent profile not found for current user"},
+                    status=status.HTTP_404_NOT_FOUND
                 )
             
-            gig = serializer.save()
+            gig = serializer.save(talent=talent)
             return Response(
                 GigSerializer(gig).data,
                 status=status.HTTP_201_CREATED
@@ -283,18 +262,79 @@ class GigUpdateView(APIView):
         return gig
 
 
+class GigUserListView(APIView):
+    """
+    API view for listing all gig objects for the current user.
+    
+    Requires authenticated session. Returns all gigs created by the user's
+    talent profile. Useful for talent dashboards to view all their gigs.
+    Returns 200 OK with gig list on success,
+    401 Unauthorized if not authenticated.
+    
+    Query params:
+        - is_active (optional): Filter by active status (true/false)
+    
+    GET /api/gigs/my-gigs/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """
+        Handle gig list request for current user.
+        
+        Args:
+            request: DRF Request object with optional query parameters
+            
+        Returns:
+            Response: 200 OK with filtered gig list on success
+            Response: 401 Unauthorized if not authenticated
+            Response: 404 Not Found if user has no talent profile
+        """
+        # Get user's talent profile
+        try:
+            from talents.models import TalentProfile
+            talent = TalentProfile.objects.get(profile__user=request.user)
+        except TalentProfile.DoesNotExist:
+            return Response(
+                {"detail": "Talent profile not found for current user"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        # Filter gigs by user's talent
+        gigs = Gig.objects.filter(talent=talent)
+
+        # Filter by active status if provided
+        is_active = request.query_params.get("is_active")
+        if is_active is not None:
+            if is_active.lower() == "true":
+                gigs = gigs.filter(is_active=True)
+            elif is_active.lower() == "false":
+                gigs = gigs.filter(is_active=False)
+            else:
+                return Response(
+                    {"detail": "Invalid is_active value. Use 'true' or 'false'"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # Use GigListSerializer for cleaner list response
+        serializer = GigListSerializer(gigs, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
 class GigSearchView(APIView):
     """
     API view for searching gig objects by client location.
     
     Requires authenticated session. Searches gigs within a distance radius
     from the client's location, filtering by name/description keywords.
+    Uses the user's registered location by default, but allows overriding
+    with latitude and longitude parameters.
     Returns 200 OK with gig list on success,
     401 Unauthorized if not authenticated.
     
     Query params:
-        - latitude (required): User/Client's latitude
-        - longitude (required): User/Client's longitude
+        - latitude (optional): User/Client's latitude (overrides registered location)
+        - longitude (optional): User/Client's longitude (overrides registered location)
         - distance (optional): Max distance in km (default: 50)
         - search (optional): Keywords for name/description
     
@@ -313,23 +353,36 @@ class GigSearchView(APIView):
             Response: 200 OK with filtered gig list on success
             Response: 400 Bad Request if required params missing
             Response: 401 Unauthorized if not authenticated
+            Response: 404 Not Found if user location not registered
         """
-        # Get client location from query params
+        # Get parameters from query params
         latitude = request.query_params.get("latitude")
         longitude = request.query_params.get("longitude")
         distance_km = request.query_params.get("distance", 5)
         search_query = request.query_params.get("search")
-        
-        if not latitude or not longitude:
-            return Response(
-                {"detail": "Latitude and longitude are required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
+
+        # Use registered location or override with provided coordinates
+        if latitude and longitude:
+            try:
+                lat = float(latitude)
+                lon = float(longitude)
+            except ValueError:
+                return Response(
+                    {"detail": "Invalid latitude or longitude"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        else:
+            # Use user's registered location
+            user_location = request.user.location
+            if not user_location:
+                return Response(
+                    {"detail": "User location not registered. Please provide latitude and longitude parameters."},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            lat = user_location.y
+            lon = user_location.x
+
         try:
-            # Convert to float
-            lat = float(latitude)
-            lon = float(longitude)
             dist = float(distance_km)
             
             # Create client point
@@ -365,7 +418,7 @@ class GigSearchView(APIView):
             
         except ValueError:
             return Response(
-                {"detail": "Invalid latitude, longitude, or distance"},
+                {"detail": "Invalid distance value"},
                 status=status.HTTP_400_BAD_REQUEST
             )
         except Exception:

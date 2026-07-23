@@ -6,6 +6,7 @@ from .views import (
     GigUpdateView,
     GigDeleteView,
     GigSearchView,
+    GigUserListView,
 )
 
 app_name = "gigs"
@@ -17,4 +18,5 @@ urlpatterns = [
     path("update/<uuid:gig_id>/", GigUpdateView.as_view(), name="gig-update"),
     path("delete/<uuid:gig_id>/", GigDeleteView.as_view(), name="gig-delete"),
     path("search/", GigSearchView.as_view(), name="gig-search"),
+    path("my-gigs/", GigUserListView.as_view(), name="gig-user-list"),
 ]

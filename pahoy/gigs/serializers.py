@@ -26,11 +26,34 @@ class GigSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "created_at", "updated_at", "talent")
 
 
+class GigListSerializer(serializers.ModelSerializer):
+    """
+    Serializer for listing gig objects.
+    
+    Returns simplified gig fields suitable for list endpoints.
+    Excludes detailed JSON fields for cleaner responses.
+    """
+    
+    class Meta:
+        model = Gig
+        fields = (
+            "id",
+            "name",
+            "description",
+            "price",
+            "is_active",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("id", "created_at", "updated_at")
+
+
 class GigCreateSerializer(serializers.ModelSerializer):
     """
     Serializer for creating gig objects.
     
-    Validates and creates new gig entries.
+    Validates and creates new gig entries. The talent is automatically
+    set to the current user's talent profile.
     """
     
     class Meta:
@@ -43,6 +66,7 @@ class GigCreateSerializer(serializers.ModelSerializer):
             "is_active",
             "tags",
         )
+        read_only_fields = ()
     
     def validate_name(self, value):
         """
