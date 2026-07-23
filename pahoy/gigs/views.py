@@ -1,3 +1,335 @@
-from django.shortcuts import render
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 
-# Create your views here.
+from talents.models import TalentProfile
+from .serializers import (
+    GigSerializer,
+    GigCreateSerializer,
+    GigUpdateSerializer,
+)
+from .models import Gig
+
+
+class GigListView(APIView):
+    """
+    API view for listing gig objects filtered by TalentProfile.
+    
+    Requires authenticated session. Returns gigs for a specific talent.
+    Returns 200 OK with gig list on success,
+    401 Unauthorized if not authenticated, 404 Not Found if talent not found.
+    
+    GET /api/gigs/list/?talent=<talent_uuid>
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """
+        Handle gig list request.
+        
+        Args:
+            request: DRF Request object with talent UUID in query params
+            
+        Returns:
+            Response: 200 OK with gig list on success
+            Response: 401 Unauthorized if not authenticated
+            Response: 404 Not Found if talent not found
+            Response: 403 Forbidden if talent doesn't belong to user
+        """
+        talent_id = request.query_params.get("talent")
+        
+        if not talent_id:
+            return Response(
+                {"detail": "Talent ID is required as query parameter"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            talent = self.get_talent_object(talent_id, request.user)
+        except TalentProfile.DoesNotExist:
+            return Response(
+                {"detail": "Talent profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        gigs = Gig.objects.filter(talent=talent)
+        serializer = GigSerializer(gigs, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def get_talent_object(self, talent_id, user):
+        """
+        Get talent object and verify ownership.
+        
+        Args:
+            talent_id: UUID of the talent
+            user: Request user
+            
+        Returns:
+            TalentProfile: TalentProfile object if ownership verified
+            
+        Raises:
+            TalentProfile.DoesNotExist: If talent doesn't exist or belongs to another user
+        """
+        talent = TalentProfile.objects.get(id=talent_id)
+        
+        if talent.profile.user != user:
+            raise TalentProfile.DoesNotExist
+        
+        return talent
+
+
+class GigRetrieveView(APIView):
+    """
+    API view for retrieving a single gig object.
+    
+    Requires authenticated session and validates gig ownership.
+    Returns 200 OK with gig data on success,
+    401 Unauthorized if not authenticated, 404 Not Found if gig not found.
+    
+    GET /api/gigs/retrieve/{gig_id}/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, gig_id):
+        """
+        Handle gig retrieval request.
+        
+        Args:
+            request: DRF Request object
+            gig_id: UUID of the gig to retrieve
+            
+        Returns:
+            Response: 200 OK with gig data on success
+            Response: 401 Unauthorized if not authenticated
+            Response: 403 Forbidden if gig doesn't belong to user
+            Response: 404 Not Found if gig doesn't exist
+        """
+        try:
+            gig = self.get_gig_object(gig_id, request.user)
+            serializer = GigSerializer(gig)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except Gig.DoesNotExist:
+            return Response(
+                {"detail": "Gig not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+    def get_gig_object(self, gig_id, user):
+        """
+        Get gig object and verify ownership.
+        
+        Args:
+            gig_id: UUID of the gig
+            user: Request user
+            
+        Returns:
+            Gig: Gig object if ownership verified
+            
+        Raises:
+            Gig.DoesNotExist: If gig doesn't exist or belongs to another user
+        """
+        gig = Gig.objects.get(id=gig_id)
+        
+        if gig.talent.profile.user != user:
+            raise Gig.DoesNotExist
+        
+        return gig
+
+
+class GigCreateView(APIView):
+    """
+    API view for creating gig objects.
+    
+    Requires authenticated session and validates talent ownership.
+    Returns 201 Created with gig data on success,
+    400 Bad Request on validation error, 401 Unauthorized if not authenticated.
+    
+    Request body:
+        {
+            "name": "string (required, max 255 chars)",
+            "description": "string (required)",
+            "images_uris": ["string", ...],
+            "price": "decimal (required, positive)",
+            "is_active": "boolean (optional, default: true)",
+            "tags": {}
+        }
+    
+    POST /api/gigs/create/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        """
+        Handle gig creation request.
+        
+        Args:
+            request: DRF Request object with gig data
+            
+        Returns:
+            Response: 201 Created with gig data on success
+            Response: 400 Bad Request with errors on validation failure
+            Response: 401 Unauthorized if not authenticated
+            Response: 403 Forbidden if talent doesn't belong to user
+        """
+        serializer = GigCreateSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+        
+        if serializer.is_valid():
+            talent = serializer.validated_data["talent"]
+            
+            if talent.profile.user != request.user:
+                return Response(
+                    {"detail": "You can only create gigs for your own talent profile"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            
+            gig = serializer.save()
+            return Response(
+                GigSerializer(gig).data,
+                status=status.HTTP_201_CREATED
+            )
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class GigUpdateView(APIView):
+    """
+    API view for updating gig objects.
+    
+    Requires authenticated session and validates gig ownership.
+    Returns 200 OK with updated gig data on success,
+    400 Bad Request on validation error, 401 Unauthorized if not authenticated.
+    
+    Request body (all fields optional):
+        {
+            "name": "string (max 255 chars)",
+            "description": "string",
+            "images_uris": ["string", ...],
+            "price": "decimal (positive)",
+            "is_active": "boolean",
+            "tags": {}
+        }
+    
+    PATCH /api/gigs/update/{gig_id}/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, gig_id):
+        """
+        Handle gig update request.
+        
+        Args:
+            request: DRF Request object with gig data
+            gig_id: UUID of the gig to update
+            
+        Returns:
+            Response: 200 OK with updated gig data on success
+            Response: 400 Bad Request with errors on validation failure
+            Response: 401 Unauthorized if not authenticated
+            Response: 403 Forbidden if gig doesn't belong to user
+            Response: 404 Not Found if gig doesn't exist
+        """
+        try:
+            gig = self.get_gig_object(gig_id, request.user)
+        except Gig.DoesNotExist:
+            return Response(
+                {"detail": "Gig not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        serializer = GigUpdateSerializer(
+            gig,
+            data=request.data,
+            partial=True
+        )
+        
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                GigSerializer(gig).data,
+                status=status.HTTP_200_OK
+            )
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_gig_object(self, gig_id, user):
+        """
+        Get gig object and verify ownership.
+        
+        Args:
+            gig_id: UUID of the gig
+            user: Request user
+            
+        Returns:
+            Gig: Gig object if ownership verified
+            
+        Raises:
+            Gig.DoesNotExist: If gig doesn't exist or belongs to another user
+        """
+        gig = Gig.objects.get(id=gig_id)
+        
+        if gig.talent.profile.user != user:
+            raise Gig.DoesNotExist
+        
+        return gig
+
+
+class GigDeleteView(APIView):
+    """
+    API view for deleting gig objects.
+    
+    Requires authenticated session and validates gig ownership.
+    Returns 204 No Content on success,
+    401 Unauthorized if not authenticated.
+    
+    DELETE /api/gigs/delete/{gig_id}/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, gig_id):
+        """
+        Handle gig deletion request.
+        
+        Args:
+            request: DRF Request object
+            gig_id: UUID of the gig to delete
+            
+        Returns:
+            Response: 204 No Content on success
+            Response: 401 Unauthorized if not authenticated
+            Response: 403 Forbidden if gig doesn't belong to user
+            Response: 404 Not Found if gig doesn't exist
+        """
+        try:
+            gig = self.get_gig_object(gig_id, request.user)
+            gig.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except Gig.DoesNotExist:
+            return Response(
+                {"detail": "Gig not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+    def get_gig_object(self, gig_id, user):
+        """
+        Get gig object and verify ownership.
+        
+        Args:
+            gig_id: UUID of the gig
+            user: Request user
+            
+        Returns:
+            Gig: Gig object if ownership verified
+            
+        Raises:
+            Gig.DoesNotExist: If gig doesn't exist or belongs to another user
+        """
+        gig = Gig.objects.get(id=gig_id)
+        
+        if gig.talent.profile.user != user:
+            raise Gig.DoesNotExist
+        
+        return gig
