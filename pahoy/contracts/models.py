@@ -15,6 +15,10 @@ class Contract(models.Model):
         DISPUTE = 'Disputa', 'Contrato en disputa'
         CANCELLED = 'Cancelado', 'Contrato cancelado'
 
+    class Price(models.TextChoices):
+        FIXED = 'Fijo', 'Precio fijo por contrato'
+        HOURLY = 'Horas', 'Precio por horas de trabajo'
+
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -35,5 +39,15 @@ class Contract(models.Model):
         choices=Status.choices,
         default=Status.ACTIVE,  # Optional default value
     )
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True
+        )
+    price_type = models.CharField(
+        max_length=10,
+        choices=Price.choices,
+        default=Price.FIXED
+        )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

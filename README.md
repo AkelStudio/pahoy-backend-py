@@ -51,8 +51,8 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 #### Contracts (`/api/contracts/`)
 - `GET /list/?client=<uuid>` - List contracts by client
 - `GET /retrieve/<uuid:contract_id>/` - Get single contract
-- `POST /create/` - Create contract
-- `PATCH /update/<uuid:contract_id>/` - Update contract
+- `POST /create/` - Create contract (accepts `price` and `price_type`)
+- `PATCH /update/<uuid:contract_id>/` - Update contract (updateable fields: `status`, `price`, `price_type`)
 - `DELETE /delete/<uuid:contract_id>/` - Delete contract
 
 #### Reviews (`/api/reviews/`)
@@ -226,6 +226,7 @@ pahoy-backend/
 - **Contracts App** - Gig contract lifecycle management (COMPLETED)
   - CRUD operations
   - Status tracking
+  - Price and price type management (FIXED/HOURLY)
   - Client-Gig relationship
 
 - **Reviews App** - Client and talent review system (COMPLETED)
