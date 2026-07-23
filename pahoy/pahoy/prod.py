@@ -1,17 +1,17 @@
 import json
 import boto3
 from botocore.exceptions import ClientError
+import os
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = ["*"]  # TODO: Set allowed Hosts
 
-# Nombre del secret creado por CDK
+# AWS DB access
 DB_SECRET_NAME = "***REMOVED_SECRET_NAME***"
-
-# Región donde está desplegado el stack
 AWS_REGION = "us-east-1"
+
 
 def get_db_secret():
     """
@@ -29,6 +29,17 @@ def get_db_secret():
 # Leer credenciales una sola vez al iniciar la aplicación
 _db_secret = get_db_secret()
 
+
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "location": "media",  # Files saved under media/ in S3
+        },
+    },  # Optional: use S3 for collectstatic too
+}
+
+
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
@@ -36,7 +47,7 @@ _db_secret = get_db_secret()
 DATABASES = {
     "default": {
         "ENGINE": 'django.contrib.gis.db.backends.postgis',
-        "NAME": _db_secret["dbname"],
+        "NAME": DB_SECRET_NAME,  # _db_secret["dbname"],
         "USER": _db_secret["username"],
         "PASSWORD": _db_secret["password"],
         "HOST": _db_secret["host"],
