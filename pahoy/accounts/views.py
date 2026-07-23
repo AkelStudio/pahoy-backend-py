@@ -246,7 +246,7 @@ class DeleteUserView(APIView):
     """
     permission_classes = [IsAuthenticated]
 
-    def delete(self, request):
+    def post(self, request):
         """
         Handle account deletion request.
 
