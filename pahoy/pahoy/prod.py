@@ -38,10 +38,18 @@ STORAGES = {
         },
     },
     "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "location": "static",  # Places static files in a /static folder inside the bucket
+        },
     },
 }
 
+AWS_STORAGE_BUCKET_NAME = '***REMOVED_BUCKET***'
+
+AWS_S3_CUSTOM_DOMAIN = 'https://***REMOVED_BUCKET***.s3.us-east-1.amazonaws.com/'
+
+STATIC_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/static/'
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
