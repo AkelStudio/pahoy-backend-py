@@ -3,8 +3,88 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from talents.models import TalentProfile
-from .serializers import SkillCreateSerializer
+from .serializers import SkillUpdateSerializer, SkillCreateSerializer
+from .models import Skill
+
+
+class SkillUpdateView(APIView):
+    """
+    API view for updating skill objects.
+    
+    Requires authenticated session and validates talent ownership.
+    Returns 200 OK with updated skill data on success,
+    400 Bad Request on validation error, 401 Unauthorized if not authenticated.
+    
+    Request body (all fields optional):
+        {
+            "name": "string (max 200 chars)",
+            "description": "string (max 1200 chars)",
+            "proficiency": "1-5 (integer choice)",
+            "years": "0,1,3,5,7 (integer choice)"
+        }
+    
+    PATCH /api/skills/update/{skill_id}/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, skill_id):
+        """
+        Handle skill update request.
+        
+        Args:
+            request: DRF Request object with skill data
+            skill_id: UUID of the skill to update
+            
+        Returns:
+            Response: 200 OK with updated skill data on success
+            Response: 400 Bad Request with errors on validation failure
+            Response: 401 Unauthorized if not authenticated
+            Response: 403 Forbidden if skill doesn't belong to user
+            Response: 404 Not Found if skill doesn't exist
+        """
+        try:
+            skill = self.get_skill_object(skill_id, request.user)
+        except Skill.DoesNotExist:
+            return Response(
+                {"detail": "Skill not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        serializer = SkillUpdateSerializer(
+            skill,
+            data=request.data,
+            partial=True
+        )
+        
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                SkillUpdateSerializer(skill).data,
+                status=status.HTTP_200_OK
+            )
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_skill_object(self, skill_id, user):
+        """
+        Get skill object and verify ownership.
+        
+        Args:
+            skill_id: UUID of the skill
+            user: Request user
+            
+        Returns:
+            Skill: Skill object if ownership verified
+            
+        Raises:
+            Skill.DoesNotExist: If skill doesn't exist
+        """
+        skill = Skill.objects.get(id=skill_id)
+        
+        if skill.talent.profile.user != user:
+            raise Skill.DoesNotExist
+        
+        return skill
 
 
 class SkillCreateView(APIView):
