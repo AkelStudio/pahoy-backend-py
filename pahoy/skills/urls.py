@@ -6,6 +6,7 @@ from .views import (
     SkillDeleteView,
     SkillUpdateView,
     SkillCreateView,
+    SkillUserListView,
 )
 
 app_name = "skills"
@@ -17,4 +18,6 @@ urlpatterns = [
     path("delete/<uuid:skill_id>/", SkillDeleteView.as_view(), name="skill-delete"),
     path("update/<uuid:skill_id>/", SkillUpdateView.as_view(), name="skill-update"),
     path("create/", SkillCreateView.as_view(), name="skill-create"),
+    path("my-skills/", SkillUserListView.as_view(), name="skill-user-list"),
 ]
+

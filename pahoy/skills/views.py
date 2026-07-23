@@ -10,6 +10,7 @@ from django.contrib.gis.measure import D
 from talents.models import TalentProfile
 from .serializers import (
     SkillViewSerializer,
+    SkillUserListSerializer,
     SkillSearchSerializer,
     SkillListSerializer,
     SkillUpdateSerializer,
@@ -52,7 +53,7 @@ class SkillListView(APIView):
             )
         
         try:
-            talent = self.get_talent_object(talent_id, request.user)
+            talent = self.get_talent_object(talent_id)
         except TalentProfile.DoesNotExist:
             return Response(
                 {"detail": "Talent profile not found"},
@@ -63,23 +64,22 @@ class SkillListView(APIView):
         serializer = SkillListSerializer(skills, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def get_talent_object(self, talent_id, user):
+    def get_talent_object(self, talent_id):
         """
-        Get talent object and verify ownership.
+        Get talent object.
         
         Args:
             talent_id: UUID of the talent
-            user: Request user
             
         Returns:
-            TalentProfile: TalentProfile object if ownership verified
+            TalentProfile: TalentProfile object
             
         Raises:
-            TalentProfile.DoesNotExist: If talent doesn't exist or belongs to another user
+            TalentProfile.DoesNotExist: If talent doesn't exists
         """
         talent = TalentProfile.objects.get(id=talent_id)
         
-        if talent.profile.user != user:
+        if not talent:
             raise TalentProfile.DoesNotExist
         
         return talent
@@ -112,7 +112,7 @@ class SkillView(APIView):
             Response: 404 Not Found if skill doesn't exist
         """
         try:
-            skill = self.get_skill_object(skill_id, request.user)
+            skill = self.get_skill_object(skill_id)
             return Response(
                 SkillViewSerializer(skill).data,
                 status=status.HTTP_200_OK
@@ -123,23 +123,22 @@ class SkillView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-    def get_skill_object(self, skill_id, user):
+    def get_skill_object(self, skill_id):
         """
         Get skill object and verify ownership.
         
         Args:
             skill_id: UUID of the skill
-            user: Request user
             
         Returns:
-            Skill: Skill object if ownership verified
+            Skill: Skill object
             
         Raises:
             Skill.DoesNotExist: If skill doesn't exist
         """
         skill = Skill.objects.get(id=skill_id)
         
-        if skill.talent.profile.user != user:
+        if not skill:
             raise Skill.DoesNotExist
         
         return skill
@@ -388,6 +387,49 @@ class SkillSearchView(APIView):
                 {"detail": "Error searching skills"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+
+class SkillUserListView(APIView):
+    """
+    API view for listing all skill objects for the current user.
+    
+    Requires authenticated session. Returns all skills from the user's talent profile.
+    Useful for talent dashboards to view all their skills.
+    Returns 200 OK with skill list on success,
+    401 Unauthorized if not authenticated.
+    
+    GET /api/skills/my-skills/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """
+        Handle skill list request for current user.
+        
+        Args:
+            request: DRF Request object
+            
+        Returns:
+            Response: 200 OK with filtered skill list on success
+            Response: 401 Unauthorized if not authenticated
+            Response: 404 Not Found if user has no talent profile
+        """
+        # Get user's talent profile
+        from talents.models import TalentProfile
+        try:
+            talent = TalentProfile.objects.get(profile__user=request.user)
+        except TalentProfile.DoesNotExist:
+            return Response(
+                {"detail": "Talent profile not found for current user"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        # Filter skills by user's talent
+        skills = Skill.objects.filter(talent=talent)
+        
+        # Use SkillUserListSerializer for cleaner list response
+        serializer = SkillUserListSerializer(skills, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class SkillCreateView(APIView):

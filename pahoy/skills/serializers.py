@@ -26,6 +26,25 @@ class SkillViewSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class SkillUserListSerializer(serializers.ModelSerializer):
+    """
+    Serializer for listing current user's skills.
+    
+    Returns simplified skill data without talent relationship (redundant in user context).
+    """
+    
+    class Meta:
+        model = Skill
+        fields = (
+            "id",
+            "name",
+            "description",
+            "proficiency",
+            "years",
+        )
+        read_only_fields = fields
+
+
 class SkillSearchSerializer(serializers.ModelSerializer):
     """
     Serializer for searching skill objects by location and keywords.
@@ -236,7 +255,7 @@ class SkillCreateSerializer(serializers.ModelSerializer):
         Raises:
             ValidationError: If value is not a valid choice
         """
-        valid_choices = [str(choice[0]) for choice in Skill.Proficiency.choices]
+        valid_choices = [choice[0] for choice in Skill.Proficiency.choices]
         if value not in valid_choices:
             raise serializers.ValidationError(
                 "Invalid proficiency level"
@@ -256,7 +275,7 @@ class SkillCreateSerializer(serializers.ModelSerializer):
         Raises:
             ValidationError: If value is not a valid choice
         """
-        valid_choices = [str(choice[0]) for choice in Skill.Years.choices]
+        valid_choices = [choice[0] for choice in Skill.Years.choices]
         if value not in valid_choices:
             raise serializers.ValidationError(
                 "Invalid years of experience selection"
