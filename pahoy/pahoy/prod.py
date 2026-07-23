@@ -34,9 +34,12 @@ STORAGES = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
-            "location": "media",  # Files saved under media/ in S3
+            "location": "media",
         },
-    },  # Optional: use S3 for collectstatic too
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
 }
 
 
