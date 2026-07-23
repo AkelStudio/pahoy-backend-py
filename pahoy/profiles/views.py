@@ -58,7 +58,6 @@ class ProfileUpdateView(APIView):
             "birth_date": "YYYY-MM-DD",
             "bio": "string (max 500 chars)",
             "phone_number": "string (max 15 chars)",
-            "location": {"type": "Point", "coordinates": [longitude, latitude]},
             "profile_pic": "image file"
         }
     
