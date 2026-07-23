@@ -4,9 +4,9 @@ from botocore.exceptions import ClientError
 import os
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
-ALLOWED_HOSTS = ["*"]  # TODO: Set allowed Hosts
+ALLOWED_HOSTS = ["*", "api.pahoy.online"]  # TODO: Set allowed Hosts
 
 # AWS DB access
 DB_SECRET_NAME = "***REMOVED_SECRET_NAME***"
