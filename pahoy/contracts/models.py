@@ -7,7 +7,7 @@ import uuid
 # Create your models here.
 
 
-class Contract(models.models):
+class Contract(models.Model):
 
     class Status(models.TextChoices):
         ACTIVE = 'Activo', 'Contrato activo'
@@ -28,12 +28,7 @@ class Contract(models.models):
         )
     client = models.ForeignKey(
         ClientProfile,
-        on_delete=models.DO_NOTHING,
-        null=True
-        )
-    talent = models.ForeignKey(
-        TalentProfile,
-        on_delete=models.DO_NOTHING,
+        on_delete=models.CASCADE,
         null=True
         )
     status = models.CharField(
