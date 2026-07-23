@@ -85,7 +85,7 @@ class Profile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     kyc_verified = models.BooleanField(default=False)
-    kyc_verified_date = models.DateTimeField(null=True)
+    kyc_verified_date = models.DateTimeField(blank=True, null=True)
 
     def __str__(self):
 
