@@ -1,5 +1,5 @@
 from django.db import models
-from talent.models import TalentProfile
+from talents.models import TalentProfile
 import uuid
 import os
 
@@ -12,7 +12,7 @@ def document_path(instance, filename):
     return os.path.join(instance.user.id, 'gig', f'{uuid.uuid4().hex}.{ext}')
 
 
-class Gig(models.models):
+class Gig(models.Model):
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -20,7 +20,7 @@ class Gig(models.models):
     )
     talent = models.ForeignKey(
         TalentProfile,
-        on_delete=models.DO_NOTHING
+        on_delete=models.CASCADE
         )
     name = models.CharField(max_length=255)
     description = models.TextField()
