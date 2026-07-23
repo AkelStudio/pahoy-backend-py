@@ -52,7 +52,7 @@ class ContractCreateSerializer(serializers.ModelSerializer):
             Gig: Validated gig
 
         Raises:
-            ValidationError: If gig is not active or already has a contract
+            ValidationError: If gig is not active
         """
         if value and not value.is_active:
             raise serializers.ValidationError(
@@ -76,3 +76,33 @@ class ContractUpdateSerializer(serializers.ModelSerializer):
             "price_type",
         )
         read_only_fields = ()
+
+    def validate(self, attrs):
+        """
+        Validate update request.
+
+        Prevents updates on concluded or cancelled contracts.
+
+        Args:
+            attrs: Dictionary of validated data
+
+        Returns:
+            dict: Validated attributes
+
+        Raises:
+            ValidationError: If contract is concluded or cancelled
+        """
+        contract = self.instance
+
+        if contract:
+            closed_statuses = [
+                Contract.Status.CONCLUDED,
+                Contract.Status.CANCELLED,
+            ]
+
+            if contract.status in closed_statuses:
+                raise serializers.ValidationError(
+                    "Cannot update a concluded or cancelled contract"
+                )
+
+        return attrs
