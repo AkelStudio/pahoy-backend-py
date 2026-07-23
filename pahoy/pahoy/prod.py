@@ -50,7 +50,7 @@ STORAGES = {
 DATABASES = {
     "default": {
         "ENGINE": 'django.contrib.gis.db.backends.postgis',
-        "NAME": DB_SECRET_NAME,  # _db_secret["dbname"],
+        "NAME": _db_secret["dbname"],
         "USER": _db_secret["username"],
         "PASSWORD": _db_secret["password"],
         "HOST": _db_secret["host"],
