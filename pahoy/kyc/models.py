@@ -1,5 +1,5 @@
 from django.db import models
-from profile.models import Profile
+from profiles.models import Profile
 import os
 import uuid
 
@@ -12,7 +12,7 @@ def document_path(instance, filename):
     return os.path.join(instance.profile.user.id, 'kyc', f'{uuid.uuid4().hex}.{ext}')
 
 
-class Kyc(models.models):
+class Kyc(models.Model):
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
