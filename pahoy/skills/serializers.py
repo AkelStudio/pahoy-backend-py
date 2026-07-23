@@ -2,11 +2,11 @@ from rest_framework import serializers
 from .models import Skill
 
 
-class SkillRetrieveSerializer(serializers.ModelSerializer):
+class SkillListSerializer(serializers.ModelSerializer):
     """
-    Serializer for retrieving skill objects.
+    Serializer for listing skill objects filtered by TalentProfile.
     
-    Returns all skill fields for read-only access.
+    Returns skill data with talent relationship info.
     """
     
     class Meta:

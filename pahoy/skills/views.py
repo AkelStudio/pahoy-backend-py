@@ -3,11 +3,79 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .serializers import SkillRetrieveSerializer, SkillUpdateSerializer, SkillCreateSerializer
+from talents.models import TalentProfile
+from .serializers import SkillListSerializer, SkillUpdateSerializer, SkillCreateSerializer
 from .models import Skill
 
 
-class SkillRetrieveView(APIView):
+class SkillListView(APIView):
+    """
+    API view for listing skill objects filtered by TalentProfile.
+    
+    Requires authenticated session. Returns skills for a specific talent.
+    Returns 200 OK with skill list on success,
+    401 Unauthorized if not authenticated, 404 Not Found if talent not found.
+    
+    GET /api/skills/list/?talent=<talent_uuid>
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """
+        Handle skill list request.
+        
+        Args:
+            request: DRF Request object with talent UUID in query params
+            
+        Returns:
+            Response: 200 OK with skill list on success
+            Response: 401 Unauthorized if not authenticated
+            Response: 404 Not Found if talent not found
+            Response: 403 Forbidden if talent doesn't belong to user
+        """
+        talent_id = request.query_params.get("talent")
+        
+        if not talent_id:
+            return Response(
+                {"detail": "Talent ID is required as query parameter"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            talent = self.get_talent_object(talent_id, request.user)
+        except TalentProfile.DoesNotExist:
+            return Response(
+                {"detail": "Talent profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        skills = Skill.objects.filter(talent=talent)
+        serializer = SkillListSerializer(skills, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def get_talent_object(self, talent_id, user):
+        """
+        Get talent object and verify ownership.
+        
+        Args:
+            talent_id: UUID of the talent
+            user: Request user
+            
+        Returns:
+            TalentProfile: TalentProfile object if ownership verified
+            
+        Raises:
+            TalentProfile.DoesNotExist: If talent doesn't exist or belongs to another user
+        """
+        talent = TalentProfile.objects.get(id=talent_id)
+        
+        if talent.profile.user != user:
+            raise TalentProfile.DoesNotExist
+        
+        return talent
+
+
+class SkillView(APIView):
     """
     API view for retrieving skill objects.
     
@@ -36,7 +104,7 @@ class SkillRetrieveView(APIView):
         try:
             skill = self.get_skill_object(skill_id, request.user)
             return Response(
-                SkillRetrieveSerializer(skill).data,
+                SkillViewSerializer(skill).data,
                 status=status.HTTP_200_OK
             )
         except Skill.DoesNotExist:
