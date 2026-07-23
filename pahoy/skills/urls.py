@@ -1,9 +1,17 @@
 from django.urls import path
-from .views import SkillListView, SkillView, SkillDeleteView, SkillUpdateView, SkillCreateView
+from .views import (
+    SkillSearchView,
+    SkillListView,
+    SkillView,
+    SkillDeleteView,
+    SkillUpdateView,
+    SkillCreateView,
+)
 
 app_name = "skills"
 
 urlpatterns = [
+    path("search/", SkillSearchView.as_view(), name="skill-search"),
     path("list/", SkillListView.as_view(), name="skill-list"),
     path("view/<uuid:skill_id>/", SkillView.as_view(), name="skill-retrieve"),
     path("delete/<uuid:skill_id>/", SkillDeleteView.as_view(), name="skill-delete"),

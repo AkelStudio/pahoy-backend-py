@@ -2,6 +2,26 @@ from rest_framework import serializers
 from .models import Skill
 
 
+class SkillSearchSerializer(serializers.ModelSerializer):
+    """
+    Serializer for searching skill objects by location and keywords.
+    
+    Returns skill data with talent relationship info.
+    """
+    
+    class Meta:
+        model = Skill
+        fields = (
+            "id",
+            "talent",
+            "name",
+            "description",
+            "proficiency",
+            "years",
+        )
+        read_only_fields = fields
+
+
 class SkillListSerializer(serializers.ModelSerializer):
     """
     Serializer for listing skill objects filtered by TalentProfile.

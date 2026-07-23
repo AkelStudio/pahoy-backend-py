@@ -3,8 +3,18 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
+from django.contrib.gis.geos import Point
+from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.measure import D
+
 from talents.models import TalentProfile
-from .serializers import SkillListSerializer, SkillUpdateSerializer, SkillCreateSerializer
+from profiles.models import Profile
+from .serializers import (
+    SkillSearchSerializer,
+    SkillListSerializer,
+    SkillUpdateSerializer,
+    SkillCreateSerializer,
+)
 from .models import Skill
 
 
@@ -271,6 +281,98 @@ class SkillUpdateView(APIView):
             raise Skill.DoesNotExist
         
         return skill
+
+
+class SkillSearchView(APIView):
+    """
+    API view for searching skill objects by location and keywords.
+    
+    Requires authenticated session. Searches skills within a distance radius
+    from the client's location, filtering by name/description keywords and proficiency.
+    Returns 200 OK with skill list on success,
+    401 Unauthorized if not authenticated.
+    
+    Query params:
+        - latitude (required): Client's latitude
+        - longitude (required): Client's longitude
+        - distance (optional): Max distance in km (default: 50)
+        - search (optional): Keywords for name/description
+        - proficiency (optional): Filter by proficiency level (1-5)
+    
+    GET /api/skills/search/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """
+        Handle skill search request.
+        
+        Args:
+            request: DRF Request object with query parameters
+            
+        Returns:
+            Response: 200 OK with filtered skill list on success
+            Response: 400 Bad Request if required params missing
+            Response: 401 Unauthorized if not authenticated
+        """
+        # Get client location from query params
+        latitude = request.query_params.get("latitude")
+        longitude = request.query_params.get("longitude")
+        distance_km = request.query_params.get("distance", 50)
+        search_query = request.query_params.get("search")
+        proficiency = request.query_params.get("proficiency")
+        
+        if not latitude or not longitude:
+            return Response(
+                {"detail": "Latitude and longitude are required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            # Convert to float
+            lat = float(latitude)
+            lon = float(longitude)
+            dist = float(distance_km)
+            
+            # Create client point
+            client_point = Point(lon, lat, srid=4326)
+            
+            # Filter skills within distance
+            skills = Skill.objects.annotate(
+                distance=Distance("talent__profile__location", client_point)
+            ).filter(
+                talent__profile__location__dwithin=(
+                    client_point,
+                    D(km=dist)
+                )
+            )
+            
+            # Apply text search if provided
+            if search_query:
+                skills = skills.filter(
+                    models.Q(name__icontains=search_query) |
+                    models.Q(description__icontains=search_query)
+                )
+            
+            # Apply proficiency filter if provided
+            if proficiency:
+                skills = skills.filter(proficiency=proficiency)
+            
+            skills = skills.order_by("distance")
+            
+            serializer = SkillSearchSerializer(skills, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+            
+        except ValueError:
+            return Response(
+                {"detail": "Invalid latitude, longitude, or distance"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        except Exception:
+            return Response(
+                {"detail": "Error searching skills"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class SkillCreateView(APIView):

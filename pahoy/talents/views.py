@@ -9,6 +9,7 @@ from django.contrib.gis.measure import D
 
 from profiles.models import Profile
 
+from .serializers import TalentSerializer
 
 class TalentSearchView(APIView):
     """
