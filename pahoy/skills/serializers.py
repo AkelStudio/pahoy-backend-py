@@ -2,6 +2,30 @@ from rest_framework import serializers
 from .models import Skill
 
 
+class SkillViewSerializer(serializers.ModelSerializer):
+    """
+    Serializer for retrieving skill objects.
+    
+    Returns complete skill data including talent profile information.
+    """
+    talent_name = serializers.CharField(source="talent.profile.username")
+    talent_email = serializers.CharField(source="talent.profile.user.email")
+    
+    class Meta:
+        model = Skill
+        fields = (
+            "id",
+            "talent",
+            "talent_name",
+            "talent_email",
+            "name",
+            "description",
+            "proficiency",
+            "years",
+        )
+        read_only_fields = fields
+
+
 class SkillSearchSerializer(serializers.ModelSerializer):
     """
     Serializer for searching skill objects by location and keywords.
@@ -144,14 +168,14 @@ class SkillCreateSerializer(serializers.ModelSerializer):
     """
     Serializer for creating skill objects.
     
-    Validates and creates new skill entries.
+    Validates and creates new skill entries. The talent is automatically
+    set to the current user's talent profile.
     """
     
     class Meta:
         model = Skill
         fields = (
             "id",
-            "talent",
             "name",
             "description",
             "proficiency",
