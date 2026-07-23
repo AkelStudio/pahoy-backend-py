@@ -514,14 +514,14 @@ from django.contrib.gis.measure import D
 
 client_point = Point(longitude, latitude, srid=4326)
 gigs = Gig.objects.filter(
-    talent__profile__location__dwithin=(client_point, D(km=50))
-).annotate(distance=Distance("talent__profile__location", client_point))
+    talent__profile__user__location__dwithin=(client_point, D(km=50))
+).annotate(distance=Distance("talent__profile__user__location", client_point))
 ```
 
 ### Find skills by proficiency
 ```python
 skills = Skill.objects.filter(
-    talent__profile__location__dwithin=(client_point, D(km=50)),
+    talent__profile__user__location__dwithin=(client_point, D(km=50)),
     proficiency__gte=4
 ).order_by("distance")
 ```
@@ -529,22 +529,9 @@ skills = Skill.objects.filter(
 ### Find talents by location
 ```python
 talents = TalentProfile.objects.filter(
-    profile__location__dwithin=(client_point, D(km=30))
-).annotate(distance=Distance("profile__location", client_point))
+    profile__user__location__dwithin=(client_point, D(km=30))
+).annotate(distance=Distance("profile__user__location", client_point))
 ```
-
----
-
-## Migration History
-
-- **0001**: Initial migration for accounts and profiles
-- **0002**: Update User options, created_at, updated_at fields
-- **0003**: Add is_anonymous field to User
-- **0004**: Add location field to User
-- **0005**: Contract price and price_type fields (contracts app)
-- **0006**: Contract update validation (prevents updates on concluded/cancelled)
-
----
 
 ## Notes
 

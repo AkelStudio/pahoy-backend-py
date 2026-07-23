@@ -66,11 +66,11 @@ class Profile(models.Model):
         on_delete=models.DO_NOTHING,
         null=True
         )
-    first_name = models.CharField(max_length=70, blank=True)
-    last_name = models.CharField(max_length=70, blank=True)
+    first_name = models.CharField(max_length=70, blank=True, null=True)
+    last_name = models.CharField(max_length=70, blank=True, null=True)
     birth_date = models.DateField(null=True, blank=True)
-    bio = models.TextField(max_length=500, blank=True)
-    phone_number = models.CharField(max_length=15, blank=True)
+    bio = models.TextField(max_length=500, blank=True, null=True)
+    phone_number = models.CharField(max_length=15, blank=True, null=True)
     profile_pic = models.ImageField(
         upload_to=document_path,  # TODO: Send to S3 and change for a link
         blank=True,
