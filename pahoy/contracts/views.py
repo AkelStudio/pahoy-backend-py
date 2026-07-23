@@ -2,6 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from django.db import models
 from .serializers import (
     ContractSerializer,
     ContractCreateSerializer,
@@ -12,70 +13,91 @@ from .models import Contract
 
 class ContractListView(APIView):
     """
-    API view for listing contract objects filtered by ClientProfile.
+    API view for listing contract objects filtered by current user.
     
-    Requires authenticated session. Returns contracts for a specific client.
+    Requires authenticated session. Returns contracts where the user is either
+    the client or the gig talent.
+    Supports filtering by status, price range, created_at, and updated_at.
+    
+    Query Parameters:
+        - status: Filter by contract status (e.g., Activo, Concluido)
+        - min_price: Filter contracts with price >= value
+        - max_price: Filter contracts with price <= value
+        - min_created_at: Filter contracts created >= date (ISO format: YYYY-MM-DD)
+        - max_created_at: Filter contracts created <= date (ISO format: YYYY-MM-DD)
+        - min_updated_at: Filter contracts updated >= date (ISO format: YYYY-MM-DD)
+        - max_updated_at: Filter contracts updated <= date (ISO format: YYYY-MM-DD)
+    
     Returns 200 OK with contract list on success,
-    401 Unauthorized if not authenticated, 404 Not Found if client not found.
+    401 Unauthorized if not authenticated.
     
-    GET /api/contracts/list/?client=<client_uuid>
+    GET /api/contracts/list/
     """
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         """
-        Handle contract list request.
+        Handle contract list request with filtering.
         
         Args:
-            request: DRF Request object with client UUID in query params
+            request: DRF Request object with optional query parameters for filtering
             
         Returns:
-            Response: 200 OK with contract list on success
+            Response: 200 OK with filtered contract list on success
             Response: 401 Unauthorized if not authenticated
-            Response: 404 Not Found if client not found
-            Response: 403 Forbidden if client doesn't belong to user
+            Response: 400 Bad Request on invalid filter parameters
         """
-        client_id = request.query_params.get("client")
-        
-        if not client_id:
-            return Response(
-                {"detail": "Client ID is required as query parameter"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        try:
-            client = self.get_client_object(client_id, request.user)
-        except Exception:
-            return Response(
-                {"detail": "Client profile not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
-        
-        contracts = Contract.objects.filter(client=client)
+        contracts = Contract.objects.all()
+
+        # Filter by current user (as client or gig talent)
+        contracts = contracts.filter(
+            models.Q(client__profile__user=request.user) |
+            models.Q(gig__talent__profile__user=request.user)
+        )
+
+        # Filter by status
+        status = request.query_params.get("status")
+        if status:
+            contracts = contracts.filter(status=status)
+
+        # Filter by price range
+        min_price = request.query_params.get("min_price")
+        max_price = request.query_params.get("max_price")
+        if min_price:
+            try:
+                contracts = contracts.filter(price__gte=float(min_price))
+            except ValueError:
+                return Response(
+                    {"detail": "Invalid min_price value"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        if max_price:
+            try:
+                contracts = contracts.filter(price__lte=float(max_price))
+            except ValueError:
+                return Response(
+                    {"detail": "Invalid max_price value"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # Filter by created_at date range
+        min_created_at = request.query_params.get("min_created_at")
+        max_created_at = request.query_params.get("max_created_at")
+        if min_created_at:
+            contracts = contracts.filter(created_at__gte=min_created_at)
+        if max_created_at:
+            contracts = contracts.filter(created_at__lte=max_created_at)
+
+        # Filter by updated_at date range
+        min_updated_at = request.query_params.get("min_updated_at")
+        max_updated_at = request.query_params.get("max_updated_at")
+        if min_updated_at:
+            contracts = contracts.filter(updated_at__gte=min_updated_at)
+        if max_updated_at:
+            contracts = contracts.filter(updated_at__lte=max_updated_at)
+
         serializer = ContractSerializer(contracts, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
-
-    def get_client_object(self, client_id, user):
-        """
-        Get client object and verify ownership.
-        
-        Args:
-            client_id: UUID of the client
-            user: Request user
-            
-        Returns:
-            ClientProfile: ClientProfile object if ownership verified
-            
-        Raises:
-            ClientProfile.DoesNotExist: If client doesn't exist or belongs to another user
-        """
-        from clients.models import ClientProfile
-        client = ClientProfile.objects.get(id=client_id)
-        
-        if client.profile.user != user:
-            raise ClientProfile.DoesNotExist
-        
-        return client
 
 
 class ContractRetrieveView(APIView):
