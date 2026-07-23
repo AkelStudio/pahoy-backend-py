@@ -11,8 +11,8 @@ from django.db.models.signals import post_delete, post_save, pre_delete
 
 def document_path(instance, filename):
     ext = filename.split('.')[-1]
-
-    return os.path.join(instance.user.id, 'media', f'{uuid.uuid4().hex}.{ext}')
+    filename = f"{uuid.uuid4()}.{ext}"
+    return os.path.join('media/', filename)
 
 
 def set_anonymous_user():
