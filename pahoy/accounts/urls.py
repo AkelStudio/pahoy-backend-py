@@ -7,6 +7,7 @@ from .views import (
     ChangePasswordView,
     ChangeEmailView,
     DeleteUserView,
+    UpdateLocationView
 )
 
 app_name = "accounts"
@@ -19,4 +20,5 @@ urlpatterns = [
     path("change-password/", ChangePasswordView.as_view(), name="change-password"),
     path("change-email/", ChangeEmailView.as_view(), name="change-email"),
     path("delete-account/", DeleteUserView.as_view(), name="delete-account"),
+    path("update-location/", UpdateLocationView.as_view(), name="update-location"),
 ]
