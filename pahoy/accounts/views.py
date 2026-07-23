@@ -6,10 +6,13 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
+from django.contrib.gis.geos import Point
+
 from .serializers import (
     RegisterSerializer,
     LoginSerializer,
     UserSerializer,
+    UpdateLocationSerializer,
     ChangeEmailSerializer,
     ChangePasswordSerializer,
     DeleteUserSerializer,
@@ -227,6 +230,55 @@ class ChangePasswordView(APIView):
             user.set_password(serializer.validated_data["new_password"])
             user.save()
             return Response(status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UpdateLocationView(APIView):
+    """
+    API view for updating user location.
+
+    Requires authenticated session. Updates the user's profile location.
+    Returns 200 OK on success, 400 Bad Request on validation error, 401 Unauthorized if not authenticated.
+
+    Request body:
+        {
+            "latitude": "float (required, -90 to 90)",
+            "longitude": "float (required, -180 to 180)"
+        }
+
+    PATCH /api/auth/update-location/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request):
+        """
+        Handle location update request.
+
+        Args:
+            request: DRF Request object with latitude and longitude
+
+        Returns:
+            Response: 200 OK on successful location update
+            Response: 400 Bad Request with errors on validation failure
+            Response: 401 Unauthorized if not authenticated
+        """
+        serializer = UpdateLocationSerializer(data=request.data)
+        
+        if serializer.is_valid():
+            latitude = serializer.validated_data["latitude"]
+            longitude = serializer.validated_data["longitude"]
+            
+            # Update user's profile location
+            user = request.user
+            profile = user.profile
+            profile.location = Point(longitude, latitude, srid=4326)
+            profile.save()
+            
+            return Response(
+                UserSerializer(user).data,
+                status=status.HTTP_200_OK
+            )
+        
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 

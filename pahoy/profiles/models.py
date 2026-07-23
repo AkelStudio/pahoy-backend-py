@@ -71,12 +71,6 @@ class Profile(models.Model):
     birth_date = models.DateField(null=True, blank=True)
     bio = models.TextField(max_length=500, blank=True)
     phone_number = models.CharField(max_length=15, blank=True)
-    location = models.PointField(
-        srid=4326,
-        db_index=True,
-        geography=True,
-        default=Point(0, 0, srid=4326)
-        )
     profile_pic = models.ImageField(
         upload_to=document_path,  # TODO: Send to S3 and change for a link
         blank=True,

@@ -339,9 +339,9 @@ class SkillSearchView(APIView):
             
             # Filter skills within distance
             skills = Skill.objects.annotate(
-                distance=Distance("talent__profile__location", client_point)
+                distance=Distance("talent__profile__user__location", client_point)
             ).filter(
-                talent__profile__location__dwithin=(
+                talent__profile__user__location__dwithin=(
                     client_point,
                     D(km=dist)
                 )

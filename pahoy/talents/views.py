@@ -67,10 +67,10 @@ class TalentSearchView(APIView):
                     talentprofile__isnull=False
                 )
                 .annotate(
-                    distance=Distance("location", client_point)
+                    distance=Distance("user__location", client_point)
                 )
                 .filter(
-                    location__dwithin=(
+                    user__location__dwithin=(
                         client_point,
                         D(km=dist)
                     )

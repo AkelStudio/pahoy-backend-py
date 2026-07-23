@@ -340,12 +340,12 @@ class GigSearchView(APIView):
                 Gig.objects.filter(is_active=True)
                 .annotate(
                     distance=Distance(
-                        "talent__profile__location",
+                        "talent__profile__user__location",
                         client_point
                     )
                 )
                 .filter(
-                    talent__profile__location__dwithin=(
+                    talent__profile__user__location__dwithin=(
                         client_point,
                         D(km=dist)
                     )

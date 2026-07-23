@@ -161,8 +161,63 @@ class UserSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = User
-        fields = ("id", "username", "email", "is_staff", "is_active", "created_at")
+        fields = ("id", "username", "email", "location", "is_staff", "is_active", "created_at")
         read_only_fields = fields
+
+
+class UpdateLocationSerializer(serializers.Serializer):
+    """
+    Serializer for updating user location.
+    
+    Validates and updates the location field for the user's profile.
+    """
+    
+    latitude = serializers.FloatField(
+        required=True,
+        label="Latitude"
+    )
+    longitude = serializers.FloatField(
+        required=True,
+        label="Longitude"
+    )
+    
+    def validate_latitude(self, value):
+        """
+        Validate latitude value.
+        
+        Args:
+            value: Latitude to validate
+            
+        Returns:
+            float: Validated latitude
+            
+        Raises:
+            ValidationError: If latitude is not between -90 and 90
+        """
+        if value < -90 or value > 90:
+            raise serializers.ValidationError(
+                "Latitude must be between -90 and 90"
+            )
+        return value
+    
+    def validate_longitude(self, value):
+        """
+        Validate longitude value.
+        
+        Args:
+            value: Longitude to validate
+            
+        Returns:
+            float: Validated longitude
+            
+        Raises:
+            ValidationError: If longitude is not between -180 and 180
+        """
+        if value < -180 or value > 180:
+            raise serializers.ValidationError(
+                "Longitude must be between -180 and 180"
+            )
+        return value
 
 
 class ChangeEmailSerializer(serializers.Serializer):

@@ -18,7 +18,6 @@ class TalentSerializer(serializers.ModelSerializer):
             "last_name",
             "bio",
             "phone_number",
-            "location",
             "profile_pic",
             "kyc_verified",
         )

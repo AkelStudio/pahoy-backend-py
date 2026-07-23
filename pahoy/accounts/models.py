@@ -1,6 +1,6 @@
 import uuid
-
-from django.db import models
+from django.contrib.gis.db import models
+from django.contrib.gis.geos import Point
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 
 
@@ -63,6 +63,12 @@ class User(AbstractBaseUser):
         unique=True,
         help_text="Unique email address for the user"
     )
+    location = models.PointField(
+        srid=4326,
+        db_index=True,
+        geography=True,
+        default=Point(0, 0, srid=4326)
+        ) 
     # Password field is inherited from AbstractBaseUser and handled by Django
     created_at = models.DateTimeField(
         auto_now_add=True,
