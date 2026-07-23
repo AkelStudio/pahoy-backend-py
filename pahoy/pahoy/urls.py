@@ -23,6 +23,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls", namespace="accounts")),
     path("api/profile/", include("profiles.urls", namespace="profiles")),
+    path("api/skills/", include("skills.urls", namespace="skills")),
 ]
 
 # Append static media serving only during development

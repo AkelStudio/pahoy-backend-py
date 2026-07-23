@@ -3,10 +3,10 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .serializers import ProfileUpdateSerializer, ProfileRetrieveSerializer
+from .serializers import ProfileUpdateSerializer, ProfileViewSerializer
 
 
-class ProfileRetrieveView(APIView):
+class ProfileView(APIView):
     """
     API view for retrieving authenticated user profile.
     
@@ -33,7 +33,7 @@ class ProfileRetrieveView(APIView):
         try:
             profile = request.user.profile
             return Response(
-                ProfileRetrieveSerializer(profile).data,
+                ProfileViewSerializer(profile).data,
                 status=status.HTTP_200_OK
             )
         except Exception:

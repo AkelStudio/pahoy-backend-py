@@ -1,8 +1,18 @@
 from django.db import models
-from profiles.models import Profile, document_path
+from profiles.models import Profile
 import uuid
+from django.dispatch import receiver
+from django.db.models.signals import post_save
 
 # Create your models here.
+
+
+@receiver(post_save, sender=Profile)
+def create_talent_profile(sender, instance, created, **kwargs):
+    '''Create a client profile'''
+
+    if created:
+        TalentProfile.objects.create(profile=instance)
 
 
 class TalentProfile(models.Model):
