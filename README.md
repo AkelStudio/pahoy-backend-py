@@ -56,14 +56,15 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 - `DELETE /delete/<uuid:contract_id>/` - Delete contract
 
 #### Reviews (`/api/reviews/`)
-- `GET /list/?contract=<uuid>` - Get review by contract
+- `GET /list/?gig=<uuid>` - Get all reviews for a gig
 - `GET /retrieve/<uuid:review_id>/` - Get single review
-- `POST /create/` - Create review
-- `PATCH /update/<uuid:review_id>/` - Update review
-- `DELETE /delete/<uuid:review_id>/` - Delete review
+- `POST /create/` - Create review (client only: `contract`, `client_review`, `client_satisfaction`)
+- `PATCH /update/<uuid:review_id>/` - Update review (unified `review` and `satisfaction` fields, auto-routed to client or talent based on role)
+- **DELETE endpoint removed**
+- `GET /my-reviews/` - List current user's reviews (as client or talent)
 
 #### Talents (`/api/talents/`)
-- `GET /search/?latitude=&longitude=&distance=` - Search talents by location
+- `GET /search/?latitude=&longitude=&distance=` - Search talents by location (includes skills)
 
 ### Development Features
 - CORS handling for cross-origin requests
@@ -230,9 +231,12 @@ pahoy-backend/
   - Client-Gig relationship
 
 - **Reviews App** - Client and talent review system (COMPLETED)
-  - CRUD operations
-  - Satisfaction scoring (1-5)
-  - Review text fields
+  - Review listing by gig
+  - Review creation (client only)
+  - Review update with role-based routing (client/talent)
+  - Unified `review` and `satisfaction` fields
+  - **DELETE endpoint removed**
+  - User review listing
 
 - **Talents App** - Talent search (COMPLETED)
   - Location-based search
