@@ -26,7 +26,7 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {"fields": ("username", "password")}),
         ("Personal Info", {"fields": ("email",)}),
-        ("Permissions", {"fields": ("is_staff", "is_admin", "is_active")}),
+        ("Permissions", {"fields": ("is_staff", "is_admin", "is_active", "is_anonymous")}),
         ("Timestamps", {"fields": ("created_at", "updated_at")}),
     )
     
