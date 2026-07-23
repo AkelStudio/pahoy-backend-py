@@ -20,11 +20,12 @@ class UserManager(BaseUserManager):
     def create_anonymous_user(self, password=None, **extra_fields):
         """Creates and returns an anonymous user."""
 
-        username = uuid.uuid4
+        username = uuid.uuid4()
         user = self.model(
             username=username,
             email=f"{username}@pahoy.online",
             is_active=False,
+            is_anonymous=True,
             **extra_fields
             )
         user.set_password(password)
@@ -83,6 +84,10 @@ class User(AbstractBaseUser):
     is_active = models.BooleanField(
         default=True,
         help_text="Designates whether the user account is active"
+    )
+    is_anonymous = models.BooleanField(
+        default=False,
+        help_text="Designates whether the user is anonymous"
     )
 
     objects = UserManager()
