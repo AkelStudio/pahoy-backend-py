@@ -4,7 +4,7 @@ import uuid
 
 
 # Create your models here.
-class ContractCrossReview:
+class ContractCrossReview(models.Model):
 
     class Satisfaction(models.IntegerChoices):
         MUY_INSATISFECHO = 1, "Muy insatisfecho"
@@ -18,7 +18,7 @@ class ContractCrossReview:
         default=uuid.uuid4,
         editable=False
     )
-    contract = models.ForeignKey(Contract)
+    contract = models.ForeignKey(Contract, on_delete=models.DO_NOTHING)
     client_review = models.TextField(max_length=1200, blank=True)
     client_satisfaction = models.PositiveSmallIntegerField(
         choices=Satisfaction.choices,
