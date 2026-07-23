@@ -4,7 +4,7 @@ from .views import (
     ReviewRetrieveView,
     ReviewCreateView,
     ReviewUpdateView,
-    ReviewDeleteView,
+    ReviewUserListView,
 )
 
 app_name = "reviews"
@@ -14,5 +14,6 @@ urlpatterns = [
     path("retrieve/<uuid:review_id>/", ReviewRetrieveView.as_view(), name="review-retrieve"),
     path("create/", ReviewCreateView.as_view(), name="review-create"),
     path("update/<uuid:review_id>/", ReviewUpdateView.as_view(), name="review-update"),
-    path("delete/<uuid:review_id>/", ReviewDeleteView.as_view(), name="review-delete"),
+    path("my-reviews/", ReviewUserListView.as_view(), name="review-user-list"),
 ]
+

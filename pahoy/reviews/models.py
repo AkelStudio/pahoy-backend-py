@@ -18,7 +18,7 @@ class ContractCrossReview(models.Model):
         default=uuid.uuid4,
         editable=False
     )
-    contract = models.ForeignKey(Contract, on_delete=models.DO_NOTHING)
+    contract = models.OneToOneField(Contract, on_delete=models.DO_NOTHING)
     client_review = models.TextField(max_length=1200, blank=True)
     client_satisfaction = models.PositiveSmallIntegerField(
         choices=Satisfaction.choices,
