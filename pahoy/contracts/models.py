@@ -1,7 +1,6 @@
 from django.db import models
 from gigs.models import Gig
 from clients.models import ClientProfile
-from talents.models import TalentProfile
 import uuid
 
 # Create your models here.
