@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.authtoken.models import Token
 
 from django.contrib.gis.geos import Point
 
@@ -91,7 +92,17 @@ class LoginView(APIView):
         if serializer.is_valid():
             user = serializer.validated_data["user"]
             login(request, user)
-            return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
+            
+            # Get or create token for API authentication
+            token, created = Token.objects.get_or_create(user=user)
+            
+            return Response(
+                {
+                    "user": UserSerializer(user).data,
+                    "token": token.key
+                },
+                status=status.HTTP_200_OK
+            )
         return Response(serializer.errors, status=status.HTTP_401_UNAUTHORIZED)
 
 
@@ -99,7 +110,7 @@ class LogoutView(APIView):
     """
     API view for user logout.
 
-    Requires active session (no request body needed).
+    Requires active session or token.
     Returns 200 OK on success.
 
     POST /api/auth/logout/
@@ -113,12 +124,22 @@ class LogoutView(APIView):
         Handle logout request.
 
         Args:
-            request: DRF Request object with active session
+            request: DRF Request object with active session or token
 
         Returns:
             Response: 200 OK on successful logout
         """
         logout(request)
+        
+        # Also delete token if present
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        if auth_header.startswith("Token "):
+            token_key = auth_header.split(" ")[1]
+            try:
+                Token.objects.get(key=token_key).delete()
+            except Token.DoesNotExist:
+                pass
+        
         return Response(status=status.HTTP_200_OK)
 
 
@@ -319,3 +340,167 @@ class DeleteUserView(APIView):
             user.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class TokenObtainView(APIView):
+    """
+    API view for obtaining authentication token.
+
+    Returns 200 OK with token and user details on success,
+    400 Bad Request on validation error, 401 Unauthorized if credentials invalid.
+
+    Request body:
+        {
+            "username": "string (required)",
+            "password": "string (required)"
+        }
+
+    POST /api/auth/token/obtain/
+    """
+    permission_classes = []
+
+    def post(self, request):
+        """
+        Handle token obtain request.
+
+        Args:
+            request: DRF Request object with username and password
+
+        Returns:
+            Response: 200 OK with token and user details on success
+            Response: 400 Bad Request with errors on validation failure
+            Response: 401 Unauthorized if credentials invalid
+        """
+        from django.contrib.auth import authenticate
+        from .serializers import TokenObtainSerializer
+
+        serializer = TokenObtainSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        username = serializer.validated_data["username"]
+        password = serializer.validated_data["password"]
+
+        user = authenticate(username=username, password=password)
+        if user is None:
+            return Response(
+                {"detail": "Invalid credentials"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        token, created = Token.objects.get_or_create(user=user)
+
+        return Response(
+            {
+                "token": token.key,
+                "user": UserSerializer(user).data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class TokenRefreshView(APIView):
+    """
+    API view for refreshing authentication token.
+
+    Returns 200 OK with new token on success,
+    400 Bad Request on validation error, 401 Unauthorized if token invalid.
+
+    Request body:
+        {
+            "token": "string (required, existing token)"
+        }
+
+    POST /api/auth/token/refresh/
+    """
+    permission_classes = []
+
+    def post(self, request):
+        """
+        Handle token refresh request.
+
+        Args:
+            request: DRF Request object with existing token
+
+        Returns:
+            Response: 200 OK with new token
+            Response: 400 Bad Request if token invalid
+            Response: 401 Unauthorized if token expired or invalid
+        """
+        from .serializers import TokenRefreshSerializer
+
+        serializer = TokenRefreshSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        token_key = serializer.validated_data["token"]
+        
+        try:
+            token = Token.objects.get(key=token_key)
+            # Regenerate token
+            token.delete()
+            new_token = Token.objects.create(user=token.user)
+            
+            return Response(
+                {
+                    "token": new_token.key,
+                    "user": UserSerializer(token.user).data
+                },
+                status=status.HTTP_200_OK
+            )
+        except Token.DoesNotExist:
+            return Response(
+                {"detail": "Invalid token"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+
+class TokenLogoutView(APIView):
+    """
+    API view for destroying (logging out) authentication token.
+
+    Returns 200 OK on successful logout,
+    400 Bad Request on validation error, 401 Unauthorized if token invalid.
+
+    Request body:
+        {
+            "token": "string (required, existing token)"
+        }
+
+    POST /api/auth/token/logout/
+    """
+    permission_classes = []
+
+    def post(self, request):
+        """
+        Handle token logout request.
+
+        Args:
+            request: DRF Request object with token to destroy
+
+        Returns:
+            Response: 200 OK on successful logout
+            Response: 400 Bad Request if token invalid
+            Response: 401 Unauthorized if token expired or invalid
+        """
+        from .serializers import TokenLogoutSerializer
+
+        serializer = TokenLogoutSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        token_key = serializer.validated_data["token"]
+        
+        try:
+            token = Token.objects.get(key=token_key)
+            token.delete()
+            
+            return Response(
+                {"detail": "Successfully logged out"},
+                status=status.HTTP_200_OK
+            )
+        except Token.DoesNotExist:
+            return Response(
+                {"detail": "Invalid token"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )

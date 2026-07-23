@@ -19,14 +19,21 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 ### API Endpoints
 
 #### Authentication (`/api/auth/`)
+
+**Session Authentication (for admin/web apps):**
 - `POST /register/` - Register a new user
-- `POST /login/` - Login and create session
-- `POST /logout/` - Logout and terminate session
+- `POST /login/` - Login and create session (returns token for API too)
+- `POST /logout/` - Logout and terminate session (deletes token if present)
 - `GET /user/` - Get authenticated user profile
 - `POST /change-password/` - Change user password
 - `POST /change-email/` - Change user email
 - `DELETE /delete-account/` - Delete user account
 - `PATCH /update-location/` - Update user location (geolocation)
+
+**Token Authentication (for mobile apps/SPAs):**
+- `POST /token/obtain/` - Obtain authentication token (username + password)
+- `POST /token/refresh/` - Refresh authentication token
+- `POST /token/logout/` - Logout and delete token
 
 #### Profiles (`/api/profile/`)
 - `GET /retrieve/` - Get authenticated user profile
@@ -80,7 +87,7 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 - **Language**: Python 3.12.3
 - **Database**: PostgreSQL with PostGIS
 - **API**: Django REST Framework
-- **Auth**: Session Authentication
+- **Auth**: Token Authentication (primary), Session Authentication (for admin)
 
 ## Installation
 
@@ -269,7 +276,7 @@ curl -X POST http://localhost:8000/api/auth/register/ \
   }'
 ```
 
-### Login
+### Login (Session + Token)
 ```bash
 curl -X POST http://localhost:8000/api/auth/login/ \
   -H "Content-Type: application/json" \
@@ -279,19 +286,27 @@ curl -X POST http://localhost:8000/api/auth/login/ \
   }'
 ```
 
-### Get User Profile
+Response includes both session and token:
+```json
+{
+  "user": {"id": "uuid", "username": "johndoe", ...},
+  "token": "token_string_here"
+}
+```
+
+### Get User Profile (Session)
 ```bash
 curl -X GET http://localhost:8000/api/auth/user/ \
   -H "Cookie: sessionid=your-session-id"
 ```
 
-### Logout
+### Logout (Session)
 ```bash
 curl -X POST http://localhost:8000/api/auth/logout/ \
   -H "Cookie: sessionid=your-session-id"
 ```
 
-### Update User Location
+### Update User Location (Session)
 ```bash
 curl -X PATCH http://localhost:8000/api/auth/update-location/ \
   -H "Content-Type: application/json" \
@@ -299,6 +314,42 @@ curl -X PATCH http://localhost:8000/api/auth/update-location/ \
   -d '{
     "latitude": 40.7128,
     "longitude": -74.0060
+  }'
+```
+
+### Token Authentication (for mobile apps/SPAs)
+
+**Obtain Token:**
+```bash
+curl -X POST http://localhost:8000/api/auth/token/obtain/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "johndoe",
+    "password": "password123"
+  }'
+```
+
+**Make Requests with Token:**
+```bash
+curl -X GET http://localhost:8000/api/profile/retrieve/ \
+  -H "Authorization: Token YOUR_TOKEN_HERE"
+```
+
+**Refresh Token:**
+```bash
+curl -X POST http://localhost:8000/api/auth/token/refresh/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "YOUR_TOKEN_HERE"
+  }'
+```
+
+**Logout (Delete Token):**
+```bash
+curl -X POST http://localhost:8000/api/auth/token/logout/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "token": "YOUR_TOKEN_HERE"
   }'
 ```
 

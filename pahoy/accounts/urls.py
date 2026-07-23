@@ -7,7 +7,10 @@ from .views import (
     ChangePasswordView,
     ChangeEmailView,
     DeleteUserView,
-    UpdateLocationView
+    UpdateLocationView,
+    TokenObtainView,
+    TokenRefreshView,
+    TokenLogoutView,
 )
 
 app_name = "accounts"
@@ -21,4 +24,8 @@ urlpatterns = [
     path("change-email/", ChangeEmailView.as_view(), name="change-email"),
     path("delete-account/", DeleteUserView.as_view(), name="delete-account"),
     path("update-location/", UpdateLocationView.as_view(), name="update-location"),
+    # Token authentication endpoints
+    path("token/obtain/", TokenObtainView.as_view(), name="token-obtain"),
+    path("token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
+    path("token/logout/", TokenLogoutView.as_view(), name="token-logout"),
 ]

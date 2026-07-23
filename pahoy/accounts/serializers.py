@@ -400,3 +400,95 @@ class DeleteUserSerializer(serializers.Serializer):
             )
         
         return attrs
+
+
+class TokenObtainSerializer(serializers.Serializer):
+    """
+    Serializer for token obtain requests.
+    
+    Validates username and password for token generation.
+    """
+    
+    username = serializers.CharField(required=True)
+    password = serializers.CharField(required=True, write_only=True)
+    
+    def validate(self, attrs):
+        """
+        Validate login credentials for token generation.
+        
+        Args:
+            attrs: Dictionary with username and password
+            
+        Returns:
+            dict: Validated attributes
+            
+        Raises:
+            ValidationError: If credentials are invalid
+        """
+        username = attrs.get("username")
+        password = attrs.get("password")
+        
+        if not username or not password:
+            raise serializers.ValidationError("Username and password are required")
+        
+        return attrs
+
+
+class TokenRefreshSerializer(serializers.Serializer):
+    """
+    Serializer for token refresh requests.
+    
+    Validates existing token for refresh.
+    """
+    
+    token = serializers.CharField(required=True)
+    
+    def validate_token(self, value):
+        """
+        Validate token exists.
+        
+        Args:
+            value: Token string to validate
+            
+        Returns:
+            str: Validated token
+            
+        Raises:
+            ValidationError: If token doesn't exist
+        """
+        from rest_framework.authtoken.models import Token
+        
+        if not Token.objects.filter(key=value).exists():
+            raise serializers.ValidationError("Invalid token")
+        
+        return value
+
+
+class TokenLogoutSerializer(serializers.Serializer):
+    """
+    Serializer for token logout requests.
+    
+    Validates token for deletion.
+    """
+    
+    token = serializers.CharField(required=True)
+    
+    def validate_token(self, value):
+        """
+        Validate token exists.
+        
+        Args:
+            value: Token string to validate
+            
+        Returns:
+            str: Validated token
+            
+        Raises:
+            ValidationError: If token doesn't exist
+        """
+        from rest_framework.authtoken.models import Token
+        
+        if not Token.objects.filter(key=value).exists():
+            raise serializers.ValidationError("Invalid token")
+        
+        return value
