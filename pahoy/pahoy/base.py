@@ -26,7 +26,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.gis',
     'rest_framework',
-    # 'rest_framework.authtoken',
     'corsheaders',
     'storages',
     'accounts',
@@ -119,9 +118,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        #'rest_framework.authentication.BasicAuthentication',
         'rest_framework.authentication.SessionAuthentication',
-        # 'rest_framework.authentication.TokenAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
@@ -142,11 +139,8 @@ AUTHENTICATION_BACKENDS = (
 
 # Allow all origins in development (restrict in production)
 CORS_ALLOWED_ORIGINS = [
-    'http://localhost:8000',
-    'http://127.0.0.1:8000',
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "https://pahoy.online",
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
 ]
 
 # Allow credentials (cookies, session IDs)
@@ -154,7 +148,6 @@ CORS_ALLOW_CREDENTIALS = True
 
 # Allow specific headers including CSRF token
 CORS_ALLOW_HEADERS = [
-    '*',
     'accept',
     'accept-encoding',
     'authorization',
