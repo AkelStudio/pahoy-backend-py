@@ -3,8 +3,68 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .serializers import SkillUpdateSerializer, SkillCreateSerializer
+from .serializers import SkillRetrieveSerializer, SkillUpdateSerializer, SkillCreateSerializer
 from .models import Skill
+
+
+class SkillRetrieveView(APIView):
+    """
+    API view for retrieving skill objects.
+    
+    Requires authenticated session and validates talent ownership.
+    Returns 200 OK with skill data on success,
+    401 Unauthorized if not authenticated.
+    
+    GET /api/skills/retrieve/{skill_id}/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, skill_id):
+        """
+        Handle skill retrieval request.
+        
+        Args:
+            request: DRF Request object
+            skill_id: UUID of the skill to retrieve
+            
+        Returns:
+            Response: 200 OK with skill data on success
+            Response: 401 Unauthorized if not authenticated
+            Response: 403 Forbidden if skill doesn't belong to user
+            Response: 404 Not Found if skill doesn't exist
+        """
+        try:
+            skill = self.get_skill_object(skill_id, request.user)
+            return Response(
+                SkillRetrieveSerializer(skill).data,
+                status=status.HTTP_200_OK
+            )
+        except Skill.DoesNotExist:
+            return Response(
+                {"detail": "Skill not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+    def get_skill_object(self, skill_id, user):
+        """
+        Get skill object and verify ownership.
+        
+        Args:
+            skill_id: UUID of the skill
+            user: Request user
+            
+        Returns:
+            Skill: Skill object if ownership verified
+            
+        Raises:
+            Skill.DoesNotExist: If skill doesn't exist
+        """
+        skill = Skill.objects.get(id=skill_id)
+        
+        if skill.talent.profile.user != user:
+            raise Skill.DoesNotExist
+        
+        return skill
 
 
 class SkillDeleteView(APIView):

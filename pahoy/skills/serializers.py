@@ -2,6 +2,26 @@ from rest_framework import serializers
 from .models import Skill
 
 
+class SkillRetrieveSerializer(serializers.ModelSerializer):
+    """
+    Serializer for retrieving skill objects.
+    
+    Returns all skill fields for read-only access.
+    """
+    
+    class Meta:
+        model = Skill
+        fields = (
+            "id",
+            "talent",
+            "name",
+            "description",
+            "proficiency",
+            "years",
+        )
+        read_only_fields = fields
+
+
 class SkillUpdateSerializer(serializers.ModelSerializer):
     """
     Serializer for updating skill objects.
