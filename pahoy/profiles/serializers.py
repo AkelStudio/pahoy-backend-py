@@ -2,6 +2,33 @@ from rest_framework import serializers
 from .models import Profile
 
 
+class ProfileRetrieveSerializer(serializers.ModelSerializer):
+    """
+    Serializer for retrieving profile information.
+    
+    Returns all profile fields for read-only access.
+    """
+    
+    class Meta:
+        model = Profile
+        fields = (
+            "id",
+            "user",
+            "first_name",
+            "last_name",
+            "birth_date",
+            "bio",
+            "phone_number",
+            "location",
+            "profile_pic",
+            "created_at",
+            "updated_at",
+            "kyc_verified",
+            "kyc_verified_date",
+        )
+        read_only_fields = fields
+
+
 class ProfileUpdateSerializer(serializers.ModelSerializer):
     """
     Serializer for updating profile information.

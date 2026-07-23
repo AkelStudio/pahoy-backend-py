@@ -3,7 +3,44 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .serializers import ProfileUpdateSerializer
+from .serializers import ProfileUpdateSerializer, ProfileRetrieveSerializer
+
+
+class ProfileRetrieveView(APIView):
+    """
+    API view for retrieving authenticated user profile.
+    
+    Requires authenticated session. No request body needed.
+    Returns 200 OK with profile data, 404 Not Found if profile
+    doesn't exist, 401 Unauthorized if not authenticated.
+    
+    GET /api/profile/retrieve/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        """
+        Handle profile retrieval request.
+        
+        Args:
+            request: DRF Request object with authenticated user
+            
+        Returns:
+            Response: 200 OK with profile data
+            Response: 404 Not Found if profile doesn't exist
+            Response: 401 Unauthorized if not authenticated
+        """
+        try:
+            profile = request.user.profile
+            return Response(
+                ProfileRetrieveSerializer(profile).data,
+                status=status.HTTP_200_OK
+            )
+        except Exception:
+            return Response(
+                {"detail": "Profile not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
 
 class ProfileUpdateView(APIView):
