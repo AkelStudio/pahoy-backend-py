@@ -7,6 +7,64 @@ from .serializers import SkillUpdateSerializer, SkillCreateSerializer
 from .models import Skill
 
 
+class SkillDeleteView(APIView):
+    """
+    API view for deleting skill objects.
+    
+    Requires authenticated session and validates talent ownership.
+    Returns 204 No Content on success,
+    401 Unauthorized if not authenticated.
+    
+    DELETE /api/skills/delete/{skill_id}/
+    """
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, skill_id):
+        """
+        Handle skill deletion request.
+        
+        Args:
+            request: DRF Request object
+            skill_id: UUID of the skill to delete
+            
+        Returns:
+            Response: 204 No Content on success
+            Response: 401 Unauthorized if not authenticated
+            Response: 403 Forbidden if skill doesn't belong to user
+            Response: 404 Not Found if skill doesn't exist
+        """
+        try:
+            skill = self.get_skill_object(skill_id, request.user)
+            skill.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except Skill.DoesNotExist:
+            return Response(
+                {"detail": "Skill not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+    def get_skill_object(self, skill_id, user):
+        """
+        Get skill object and verify ownership.
+        
+        Args:
+            skill_id: UUID of the skill
+            user: Request user
+            
+        Returns:
+            Skill: Skill object if ownership verified
+            
+        Raises:
+            Skill.DoesNotExist: If skill doesn't exist
+        """
+        skill = Skill.objects.get(id=skill_id)
+        
+        if skill.talent.profile.user != user:
+            raise Skill.DoesNotExist
+        
+        return skill
+
+
 class SkillUpdateView(APIView):
     """
     API view for updating skill objects.
