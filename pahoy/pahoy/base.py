@@ -119,7 +119,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework.authentication.BasicAuthentication',
+        #'rest_framework.authentication.BasicAuthentication',
         'rest_framework.authentication.SessionAuthentication',
         # 'rest_framework.authentication.TokenAuthentication',
     ),
@@ -153,8 +153,8 @@ CORS_ALLOWED_ORIGINS = [
 CORS_ALLOW_CREDENTIALS = True
 
 # Allow specific headers including CSRF token
-'''
 CORS_ALLOW_HEADERS = [
+    '*',
     'accept',
     'accept-encoding',
     'authorization',
@@ -175,7 +175,6 @@ CORS_ALLOW_METHODS = [
     'POST',
     'PUT',
 ]
-'''
 
 # AWS / S3 Configuration
 
