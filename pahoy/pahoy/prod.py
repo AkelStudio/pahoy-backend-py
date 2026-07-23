@@ -47,9 +47,14 @@ STORAGES = {
 
 AWS_STORAGE_BUCKET_NAME = '***REMOVED_BUCKET***'
 
-AWS_S3_CUSTOM_DOMAIN = 'https://***REMOVED_BUCKET***.s3.us-east-1.amazonaws.com'
+AWS_S3_CUSTOM_DOMAIN = '***REMOVED_BUCKET***.s3.us-east-1.amazonaws.com'
 
-STATIC_URL = f'{AWS_S3_CUSTOM_DOMAIN}/static/'
+AWS_LOCATION = 'static'
+
+STATIC_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/{AWS_LOCATION}/'
+
+STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
