@@ -27,6 +27,7 @@ urlpatterns = [
     path("api/gigs/", include("gigs.urls", namespace="gigs")),
     path("api/contracts/", include("contracts.urls", namespace="contracts")),
     path("api/reviews/", include("reviews.urls", namespace="reviews")),
+    path("api/talents/", include("talents.urls", namespace="talents")),
 ]
 
 # Append static media serving only during development

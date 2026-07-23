@@ -293,8 +293,8 @@ class GigSearchView(APIView):
     401 Unauthorized if not authenticated.
     
     Query params:
-        - latitude (required): Client's latitude
-        - longitude (required): Client's longitude
+        - latitude (required): User/Client's latitude
+        - longitude (required): User/Client's longitude
         - distance (optional): Max distance in km (default: 50)
         - search (optional): Keywords for name/description
     
@@ -317,7 +317,7 @@ class GigSearchView(APIView):
         # Get client location from query params
         latitude = request.query_params.get("latitude")
         longitude = request.query_params.get("longitude")
-        distance_km = request.query_params.get("distance", 50)
+        distance_km = request.query_params.get("distance", 5)
         search_query = request.query_params.get("search")
         
         if not latitude or not longitude:
