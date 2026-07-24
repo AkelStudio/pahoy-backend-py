@@ -14,5 +14,6 @@ from .base import *
 
 try:
     from .dev import *
-except:
+except Exception as e:
+    print(e)
     from .prod import *

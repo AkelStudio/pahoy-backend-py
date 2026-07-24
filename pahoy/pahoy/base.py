@@ -139,3 +139,9 @@ AUTHENTICATION_BACKENDS = (
 # CSRF configuration (can be overridden in dev.py or prod.py)
 CSRF_TRUSTED_ORIGINS = []
 
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / "static"
+STATICFILES_DIRS = [
+]
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
