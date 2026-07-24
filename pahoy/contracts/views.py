@@ -56,9 +56,9 @@ class ContractListView(APIView):
         )
 
         # Filter by status
-        status = request.query_params.get("status")
-        if status:
-            contracts = contracts.filter(status=status)
+        stat = request.query_params.get("status")
+        if stat:
+            contracts = contracts.filter(status=stat)
 
         # Filter by price range
         min_price = request.query_params.get("min_price")
@@ -97,6 +97,7 @@ class ContractListView(APIView):
             contracts = contracts.filter(updated_at__lte=max_updated_at)
 
         serializer = ContractSerializer(contracts, many=True)
+
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

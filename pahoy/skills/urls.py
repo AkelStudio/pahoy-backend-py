@@ -20,4 +20,3 @@ urlpatterns = [
     path("create/", SkillCreateView.as_view(), name="skill-create"),
     path("my-skills/", SkillUserListView.as_view(), name="skill-user-list"),
 ]
-

@@ -31,8 +31,8 @@ class ReviewListSerializer(serializers.ModelSerializer):
     """
     contract_id = serializers.UUIDField(source="contract.id")
     gig_name = serializers.CharField(source="contract.gig.name")
-    client_name = serializers.CharField(source="contract.client.profile.username")
-    talent_name = serializers.CharField(source="contract.gig.talent.profile.username")
+    client_name = serializers.CharField(source="contract.client.profile.user.username")
+    talent_name = serializers.CharField(source="contract.gig.talent.profile.user.username")
     
     class Meta:
         model = ContractCrossReview
@@ -156,10 +156,8 @@ class ReviewUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContractCrossReview
         fields = (
-            "client_review",
-            "client_satisfaction",
-            "talent_review",
-            "talent_satisfaction",
+            "review",
+            "satisfaction",
         )
         read_only_fields = ()
     

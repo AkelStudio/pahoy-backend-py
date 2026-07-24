@@ -38,6 +38,7 @@ class GigListSerializer(serializers.ModelSerializer):
         model = Gig
         fields = (
             "id",
+            "talent",
             "name",
             "description",
             "price",

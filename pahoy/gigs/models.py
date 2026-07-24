@@ -32,4 +32,4 @@ class Gig(models.Model):
     tags = models.JSONField()
 
     def __str__(self) -> str:
-        return f"{self.talent.profile.username} Gig: {self.name}"
+        return f"{self.talent.profile.user.username} Gig: {self.name}"
