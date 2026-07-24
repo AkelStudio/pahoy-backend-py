@@ -8,7 +8,7 @@ class SkillViewSerializer(serializers.ModelSerializer):
     
     Returns complete skill data including talent profile information.
     """
-    talent_name = serializers.CharField(source="talent.profile.username")
+    talent_name = serializers.CharField(source="talent.profile.user.username")
     talent_email = serializers.CharField(source="talent.profile.user.email")
     
     class Meta:
@@ -155,7 +155,7 @@ class SkillUpdateSerializer(serializers.ModelSerializer):
         Raises:
             ValidationError: If value is not a valid choice
         """
-        valid_choices = [str(choice[0]) for choice in Skill.Proficiency.choices]
+        valid_choices = [choice[0] for choice in Skill.Proficiency.choices]
         if value not in valid_choices:
             raise serializers.ValidationError(
                 "Invalid proficiency level"
@@ -175,7 +175,7 @@ class SkillUpdateSerializer(serializers.ModelSerializer):
         Raises:
             ValidationError: If value is not a valid choice
         """
-        valid_choices = [str(choice[0]) for choice in Skill.Years.choices]
+        valid_choices = [choice[0] for choice in Skill.Years.choices]
         if value not in valid_choices:
             raise serializers.ValidationError(
                 "Invalid years of experience selection"

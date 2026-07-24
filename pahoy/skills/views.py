@@ -89,7 +89,7 @@ class SkillView(APIView):
     """
     API view for retrieving skill objects.
     
-    Requires authenticated session and validates talent ownership.
+    Requires authenticated session
     Returns 200 OK with skill data on success,
     401 Unauthorized if not authenticated.
     
