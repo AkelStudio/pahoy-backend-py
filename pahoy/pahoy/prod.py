@@ -59,6 +59,9 @@ CSRF_TRUSTED_ORIGINS = [
     'https://api.pahoy.online',
 ]
 
+# Disable CSRF for token-based authentication
+CSRF_COOKIE_HTTPONLY = False  # Allow JavaScript to read CSRF token if needed
+
 # AWS DB access
 DB_SECRET_NAME = "***REMOVED_SECRET_NAME***"
 AWS_REGION = "us-east-1"

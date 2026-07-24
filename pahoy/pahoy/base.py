@@ -140,3 +140,25 @@ AUTHENTICATION_BACKENDS = (
 # CSRF configuration (can be overridden in dev.py or prod.py)
 CSRF_TRUSTED_ORIGINS = []
 
+# Custom CSRF middleware - disable CSRF for token authentication
+class DisableCsrfForTokenAuth:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        # Disable CSRF check if using token authentication
+        if request.META.get('HTTP_AUTHORIZATION', '').startswith('Token '):
+            request.META['CSRF_COOKIE_NEEDS_UPDATE'] = False
+            # Mark request to skip CSRF check
+            setattr(request, '_dont_enforce_csrf_checks', True)
+        
+        response = self.get_response(request)
+        return response
+
+
+# Add custom middleware before CsrfViewMiddleware
+MIDDLEWARE.insert(
+    MIDDLEWARE.index('django.middleware.csrf.CsrfViewMiddleware'),
+    'pahoy.base.DisableCsrfForTokenAuth'
+)
+
