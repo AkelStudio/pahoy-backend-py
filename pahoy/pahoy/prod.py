@@ -6,14 +6,16 @@ import os
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ["*", "api.pahoy.online"]  # TODO: Set allowed Hosts
+ALLOWED_HOSTS = ["*", "api.pahoy.online"]
 
 # CORS Configuration
 CORS_ALLOWED_ORIGINS = [
     'http://127.0.0.1:3000',
     'http://localhost:3000',
     'http://localhost:5173',
+    'http://127.0.0.1:5173',
     'https://pahoy.online',
+    'https://api.pahoy.online',
 ]
 
 CORS_ALLOW_CREDENTIALS = True
