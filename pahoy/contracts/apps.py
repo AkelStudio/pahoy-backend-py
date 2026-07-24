@@ -2,4 +2,9 @@ from django.apps import AppConfig
 
 
 class ContractsConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
     name = 'contracts'
+
+    def ready(self):
+        # Import signal handlers when app is ready
+        import contracts.signals

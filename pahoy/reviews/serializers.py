@@ -158,6 +158,10 @@ class ReviewUpdateSerializer(serializers.ModelSerializer):
         fields = (
             "review",
             "satisfaction",
+            "client_review",
+            "client_satisfaction",
+            "talent_review",
+            "talent_satisfaction"
         )
         read_only_fields = ()
     

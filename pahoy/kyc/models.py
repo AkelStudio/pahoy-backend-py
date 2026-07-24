@@ -8,8 +8,8 @@ import uuid
 
 def document_path(instance, filename):
     ext = filename.split('.')[-1]
-
-    return os.path.join(instance.profile.user.id, 'kyc', f'{uuid.uuid4().hex}.{ext}')
+    filename = f"{uuid.uuid4()}.{ext}"
+    return os.path.join(f'{instance.user.id}/kyc/', filename)
 
 
 class Kyc(models.Model):

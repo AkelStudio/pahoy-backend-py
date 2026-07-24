@@ -13,7 +13,7 @@ class Skill(models.Model):
         ADVANCED = 3, 'Avanzado'
         EXPERT = 4, 'Experto'
         ARTISAN = 5, 'Artesano'
-    
+
     class Years(models.IntegerChoices):
         GROUP_A = 0, 'Hasta 1 año'
         GROUP_B = 1, 'De 1 a 3 años'

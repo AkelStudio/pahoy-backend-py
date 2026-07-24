@@ -28,7 +28,7 @@ class ContractCreateSerializer(serializers.ModelSerializer):
     """
     Serializer for creating contract objects.
 
-    Validates and creates new contract entries.
+    Validates and creates new contract entries with gig price/price_type as defaults.
     """
 
     class Meta:
@@ -59,6 +59,29 @@ class ContractCreateSerializer(serializers.ModelSerializer):
                 "Cannot create contract for inactive gig"
             )
         return value
+
+    def create(self, validated_data):
+        """
+        Create contract with gig's price and price_type if not provided.
+
+        Args:
+            validated_data: Dictionary of validated fields
+
+        Returns:
+            Contract: Created contract instance
+        """
+        gig = validated_data.get("gig")
+        price = validated_data.get("price")
+        price_type = validated_data.get("price_type")
+
+        # Use gig's price and price_type if not provided
+        if gig:
+            if price is None:
+                validated_data["price"] = gig.price
+            if price_type is None:
+                validated_data["price_type"] = gig.price_type
+
+        return super().create(validated_data)
 
 
 class ContractUpdateSerializer(serializers.ModelSerializer):

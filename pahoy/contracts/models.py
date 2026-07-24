@@ -14,6 +14,7 @@ class Contract(models.Model):
         CONFIRMED = 'Confirmado', 'Contrato confirmado'
         DISPUTE = 'Disputa', 'Contrato en disputa'
         CANCELLED = 'Cancelado', 'Contrato cancelado'
+        PROPOSAL = 'Propuesta', 'Propuesta de contrato'
 
     class Price(models.TextChoices):
         FIXED = 'Fijo', 'Precio fijo por contrato'
@@ -37,7 +38,7 @@ class Contract(models.Model):
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
-        default=Status.ACTIVE,  # Optional default value
+        default=Status.PROPOSAL,
     )
     price = models.DecimalField(
         max_digits=10,

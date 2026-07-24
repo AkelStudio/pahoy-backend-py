@@ -8,11 +8,16 @@ import os
 
 def document_path(instance, filename):
     ext = filename.split('.')[-1]
-
-    return os.path.join(instance.user.id, 'gig', f'{uuid.uuid4().hex}.{ext}')
+    filename = f"{uuid.uuid4()}.{ext}"
+    return os.path.join(f'{instance.user.id}/', filename)
 
 
 class Gig(models.Model):
+    
+    class Price(models.TextChoices):
+        FIXED = 'Fijo', 'Precio fijo por contrato'
+        HOURLY = 'Horas', 'Precio por horas de trabajo'
+
     id = models.UUIDField(
         primary_key=True,
         default=uuid.uuid4,
@@ -24,12 +29,24 @@ class Gig(models.Model):
         )
     name = models.CharField(max_length=255)
     description = models.TextField()
-    images_uris = models.JSONField()
-    price = models.DecimalField(decimal_places=2, max_digits=10)
+    gig_front_img = models.ImageField(
+        upload_to=document_path,
+        blank=True,
+        null=True
+        )
+    images_uris = models.JSONField(null=True, blank=True)
+    price = models.DecimalField(
+        decimal_places=2,
+        max_digits=10)
+    price_type = models.CharField(
+        max_length=10,
+        choices=Price.choices,
+        default=Price.FIXED
+        )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    tags = models.JSONField()
+    tags = models.JSONField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"{self.talent.profile.user.username} Gig: {self.name}"

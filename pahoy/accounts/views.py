@@ -291,9 +291,8 @@ class UpdateLocationView(APIView):
             
             # Update user's profile location
             user = request.user
-            profile = user.profile
-            profile.location = Point(longitude, latitude, srid=4326)
-            profile.save()
+            user.location = Point(longitude, latitude, srid=4326)
+            user.save()
             
             return Response(
                 UserSerializer(user).data,

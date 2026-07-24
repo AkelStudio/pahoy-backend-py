@@ -1,18 +1,6 @@
 from django.db import models
 from profiles.models import Profile
 import uuid
-from django.dispatch import receiver
-from django.db.models.signals import post_save
-
-# Create your models here.
-
-
-@receiver(post_save, sender=Profile)
-def create_client_profile(sender, instance, created, **kwargs):
-    '''Create a client profile'''
-
-    if created:
-        ClientProfile.objects.create(profile=instance)
 
 
 class ClientProfile(models.Model):
