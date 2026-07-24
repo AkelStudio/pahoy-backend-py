@@ -43,6 +43,12 @@ CORS_ALLOW_METHODS = [
     'PUT',
 ]
 
+# Cookie settings for cross-site requests
+SESSION_COOKIE_SAMESITE = 'None'
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SAMESITE = 'None'
+CSRF_COOKIE_SECURE = True
+
 # AWS DB access
 DB_SECRET_NAME = "***REMOVED_SECRET_NAME***"
 AWS_REGION = "us-east-1"
