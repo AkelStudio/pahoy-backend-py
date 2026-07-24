@@ -141,8 +141,6 @@ AUTHENTICATION_BACKENDS = (
 
 # Allow all origins in development (restrict in production)
 CORS_ALLOWED_ORIGINS = [
-    'http://localhost:8000',
-    'http://127.0.0.1:8000',
     'http://127.0.0.1:3000',
     "http://localhost:3000",
     "http://localhost:5173",
@@ -177,7 +175,3 @@ CORS_ALLOW_METHODS = [
     'PUT',
 ]
 
-# AWS / S3 Configuration
-
-AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME")
-AWS_S3_REGION_NAME = "us-east-1"
