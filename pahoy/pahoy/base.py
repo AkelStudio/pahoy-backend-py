@@ -137,3 +137,6 @@ AUTHENTICATION_BACKENDS = (
 
 # CORS Settings can be overridden in dev.py or prod.py
 
+# CSRF configuration (can be overridden in dev.py or prod.py)
+CSRF_TRUSTED_ORIGINS = []
+

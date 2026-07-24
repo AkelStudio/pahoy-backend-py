@@ -49,6 +49,16 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SAMESITE = 'None'
 CSRF_COOKIE_SECURE = True
 
+# CSRF trusted origins
+CSRF_TRUSTED_ORIGINS = [
+    'http://127.0.0.1:3000',
+    'http://localhost:3000',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'https://pahoy.online',
+    'https://api.pahoy.online',
+]
+
 # AWS DB access
 DB_SECRET_NAME = "***REMOVED_SECRET_NAME***"
 AWS_REGION = "us-east-1"
