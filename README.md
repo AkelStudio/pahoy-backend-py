@@ -6,7 +6,8 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 
 ### Authentication & User Management
 - Custom user model with UUID primary keys
-- Session-based authentication
+- **Session-based authentication** (primary for web/admin)
+- **Token-based authentication** (for mobile apps/SPAs)
 - User registration with validation (password strength, username/email uniqueness)
 - Secure login/logout endpoints
 - Username and email uniqueness enforcement
@@ -20,10 +21,10 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 
 #### Authentication (`/api/auth/`)
 
-**Session Authentication (for admin/web apps):**
+**Session Authentication (primary for web/admin):**
 - `POST /register/` - Register a new user
-- `POST /login/` - Login and create session (returns token for API too)
-- `POST /logout/` - Logout and terminate session (deletes token if present)
+- `POST /login/` - Login and create session
+- `POST /logout/` - Logout and terminate session
 - `GET /user/` - Get authenticated user profile
 - `POST /change-password/` - Change user password
 - `POST /change-email/` - Change user email
@@ -41,45 +42,38 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 
 #### Skills (`/api/skills/`)
 - `GET /list/?talent=<uuid>` - List skills by talent
-- `GET /retrieve/<uuid:skill_id>/` - Get single skill
+- `GET /retrieve/<uuid:skill_id>` - Get single skill
 - `POST /create/` - Create skill
-- `PATCH /update/<uuid:skill_id>/` - Update skill
-- `DELETE /delete/<uuid:skill_id>/` - Delete skill
+- `PATCH /update/<uuid:skill_id>` - Update skill
+- `DELETE /delete/<uuid:skill_id>` - Delete skill
+- `GET /my-skills/` - Get current user's skills
 - `GET /search/?latitude=&longitude=&distance=&search=&proficiency=` - Search skills
 
 #### Gigs (`/api/gigs/`)
 - `GET /list/?talent=<uuid>` - List gigs by talent
-- `GET /retrieve/<uuid:gig_id>/` - Get single gig
+- `GET /retrieve/<uuid:gig_id>` - Get single gig
 - `POST /create/` - Create gig
-- `PATCH /update/<uuid:gig_id>/` - Update gig
-- `DELETE /delete/<uuid:gig_id>/` - Delete gig
+- `PATCH /update/<uuid:gig_id>` - Update gig
+- `DELETE /delete/<uuid:gig_id>` - Delete gig
+- `GET /my-gigs/` - Get current user's gigs
 - `GET /search/?latitude=&longitude=&distance=&search=` - Search gigs by location
 
 #### Contracts (`/api/contracts/`)
-- `GET /list/?client=<uuid>` - List contracts by client
-- `GET /retrieve/<uuid:contract_id>/` - Get single contract
+- `GET /list/` - List current user's contracts (as client or talent)
+- `GET /retrieve/<uuid:contract_id>` - Get single contract
 - `POST /create/` - Create contract (accepts `price` and `price_type`)
-- `PATCH /update/<uuid:contract_id>/` - Update contract (updateable fields: `status`, `price`, `price_type`)
-- `DELETE /delete/<uuid:contract_id>/` - Delete contract
+- `PATCH /update/<uuid:contract_id>` - Update contract (updateable fields: `status`, `price`, `price_type`)
+- `DELETE /delete/<uuid:contract_id>` - Delete contract
 
 #### Reviews (`/api/reviews/`)
 - `GET /list/?gig=<uuid>` - Get all reviews for a gig
-- `GET /retrieve/<uuid:review_id>/` - Get single review
+- `GET /retrieve/<uuid:review_id>` - Get single review
 - `POST /create/` - Create review (client only: `contract`, `client_review`, `client_satisfaction`)
-- `PATCH /update/<uuid:review_id>/` - Update review (unified `review` and `satisfaction` fields, auto-routed to client or talent based on role)
-- **DELETE endpoint removed**
+- `PATCH /update/<uuid:review_id>` - Update review (unified `review` and `satisfaction` fields, auto-routed to client or talent based on role)
 - `GET /my-reviews/` - List current user's reviews (as client or talent)
 
 #### Talents (`/api/talents/`)
 - `GET /search/?latitude=&longitude=&distance=` - Search talents by location (includes skills)
-
-### Development Features
-- CORS handling for cross-origin requests
-- Django REST Framework integration
-- PostgreSQL with PostGIS support for geolocation features
-- Environment-specific configuration (dev/prod)
-- Virtual environment setup
-- Django admin interface configured
 
 ## Tech Stack
 
@@ -87,7 +81,7 @@ A freelancing platform backend built with Django 6.0 that connects nearby client
 - **Language**: Python 3.12.3
 - **Database**: PostgreSQL with PostGIS
 - **API**: Django REST Framework
-- **Auth**: Token Authentication (primary), Session Authentication (for admin)
+- **Auth**: Token Authentication + Session Authentication
 
 ## Installation
 
@@ -155,7 +149,7 @@ pahoy-backend/
 │   ├── contracts/             # Contract app (COMPLETED)
 │   │   ├── models.py         # Contract model
 │   │   ├── serializers.py    # DRF serializers
-│   │   ├── views.py          # CRUD + search
+│   │   ├── views.py          # CRUD operations
 │   │   └── urls.py           # Contract routes
 │   ├── gigs/                  # Gig app (COMPLETED)
 │   │   ├── models.py         # Gig model
@@ -207,6 +201,7 @@ pahoy-backend/
 - **Accounts App** - User authentication and management (COMPLETED)
   - Custom User model with UUID primary keys
   - Session-based authentication
+  - Token-based authentication
   - User registration with validation
   - Login/logout endpoints
   - User profile retrieval
@@ -222,32 +217,35 @@ pahoy-backend/
 - **Skills App** - Skill management for talents (COMPLETED)
   - CRUD operations
   - List by talent
+  - My-skills endpoint
   - Search with location, text, and proficiency filters
   - Validation for all fields
 
 - **Gigs App** - Gig creation and management (COMPLETED)
   - CRUD operations
   - List by talent
+  - My-gigs endpoint
   - Search with location-based filtering
   - Image URIs and tags support
 
 - **Contracts App** - Gig contract lifecycle management (COMPLETED)
   - CRUD operations
-  - Status tracking
+  - Status tracking (Activo, Concluido, Confirmado, Disputa, Cancelado)
   - Price and price type management (FIXED/HOURLY)
   - Client-Gig relationship
+  - List returns contracts where user is client or talent
 
 - **Reviews App** - Client and talent review system (COMPLETED)
   - Review listing by gig
   - Review creation (client only)
   - Review update with role-based routing (client/talent)
   - Unified `review` and `satisfaction` fields
-  - **DELETE endpoint removed**
   - User review listing
 
 - **Talents App** - Talent search (COMPLETED)
   - Location-based search
   - Distance-based ordering
+  - Includes skills in response
 
 - **Clients App** - Client profile management (COMPLETED)
 
@@ -261,6 +259,8 @@ pahoy-backend/
 
 - **Blog App** - Platform posts management
 - **Knowledge Base App** - Q&A system
+- **Support App** - Support ticket system
+- **KYC App** - Identity verification system
 
 ## API Usage Examples
 
@@ -276,41 +276,34 @@ curl -X POST http://localhost:8000/api/auth/register/ \
   }'
 ```
 
-### Login (Session + Token)
+### Login (Session)
 ```bash
 curl -X POST http://localhost:8000/api/auth/login/ \
   -H "Content-Type: application/json" \
   -d '{
     "username": "johndoe",
     "password": "password123"
-  }'
-```
-
-Response includes both session and token:
-```json
-{
-  "user": {"id": "uuid", "username": "johndoe", ...},
-  "token": "token_string_here"
-}
+  }' \
+  -c cookies.txt
 ```
 
 ### Get User Profile (Session)
 ```bash
 curl -X GET http://localhost:8000/api/auth/user/ \
-  -H "Cookie: sessionid=your-session-id"
+  -b cookies.txt
 ```
 
 ### Logout (Session)
 ```bash
 curl -X POST http://localhost:8000/api/auth/logout/ \
-  -H "Cookie: sessionid=your-session-id"
+  -b cookies.txt
 ```
 
 ### Update User Location (Session)
 ```bash
 curl -X PATCH http://localhost:8000/api/auth/update-location/ \
   -H "Content-Type: application/json" \
-  -H "Cookie: sessionid=your-session-id" \
+  -b cookies.txt \
   -d '{
     "latitude": 40.7128,
     "longitude": -74.0060
@@ -356,19 +349,19 @@ curl -X POST http://localhost:8000/api/auth/token/logout/ \
 ### Search Gigs by Location
 ```bash
 curl -X GET "http://localhost:8000/api/gigs/search/?latitude=40.7128&longitude=-74.0060&distance=50&search=guitar" \
-  -H "Cookie: sessionid=your-session-id"
+  -b cookies.txt
 ```
 
 ### Search Skills by Location
 ```bash
 curl -X GET "http://localhost:8000/api/skills/search/?latitude=40.7128&longitude=-74.0060&distance=50&proficiency=4" \
-  -H "Cookie: sessionid=your-session-id"
+  -b cookies.txt
 ```
 
 ### Search Talents by Location
 ```bash
 curl -X GET "http://localhost:8000/api/talents/search/?latitude=40.7128&longitude=-74.0060&distance=50" \
-  -H "Cookie: sessionid=your-session-id"
+  -b cookies.txt
 ```
 
 ## Geospatial Queries
@@ -420,6 +413,7 @@ python manage.py check
 - **Database**: PostgreSQL with PostGIS extension required for geolocation features
 - **Virtual Environment**: Located at `pahoy-backend/.venv`
 - **All views**: Written as Class Based Views (APIView)
+- **API Documentation**: See `api-spec.json` for complete OpenAPI 3.0 specification
 
 ## License
 
