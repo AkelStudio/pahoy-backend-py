@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from pahoy.pagination import PaginatedAPIView
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from django.db import models
@@ -19,7 +20,7 @@ from .serializers import (
 from .models import Skill
 
 
-class SkillListView(APIView):
+class SkillListView(PaginatedAPIView):
     """
     API view for listing skill objects filtered by TalentProfile.
     
@@ -60,9 +61,10 @@ class SkillListView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        skills = Skill.objects.filter(talent=talent)
-        serializer = SkillListSerializer(skills, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        skills = Skill.objects.filter(talent=talent).order_by("id")
+        page = self.paginate_queryset(skills)
+        serializer = SkillListSerializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
     def get_talent_object(self, talent_id):
         """
@@ -282,7 +284,7 @@ class SkillUpdateView(APIView):
         return skill
 
 
-class SkillSearchView(APIView):
+class SkillSearchView(PaginatedAPIView):
     """
     API view for searching skill objects by location and keywords.
     
@@ -372,10 +374,11 @@ class SkillSearchView(APIView):
             if proficiency:
                 skills = skills.filter(proficiency=proficiency)
             
-            skills = skills.order_by("distance")
-            
-            serializer = SkillSearchSerializer(skills, many=True)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            skills = skills.order_by("distance", "id")
+
+            page = self.paginate_queryset(skills)
+            serializer = SkillSearchSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
             
         except ValueError:
             return Response(
@@ -389,7 +392,7 @@ class SkillSearchView(APIView):
             )
 
 
-class SkillUserListView(APIView):
+class SkillUserListView(PaginatedAPIView):
     """
     API view for listing all skill objects for the current user.
     
@@ -425,11 +428,12 @@ class SkillUserListView(APIView):
             )
 
         # Filter skills by user's talent
-        skills = Skill.objects.filter(talent=talent)
+        skills = Skill.objects.filter(talent=talent).order_by("id")
         
         # Use SkillUserListSerializer for cleaner list response
-        serializer = SkillUserListSerializer(skills, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        page = self.paginate_queryset(skills)
+        serializer = SkillUserListSerializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
 
 class SkillCreateView(APIView):

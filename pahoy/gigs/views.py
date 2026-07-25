@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from pahoy.pagination import PaginatedAPIView
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
@@ -18,7 +19,7 @@ from .serializers import (
 from .models import Gig
 
 
-class GigListView(APIView):
+class GigListView(PaginatedAPIView):
     """
     API view for listing gig objects filtered by TalentProfile.
     
@@ -59,9 +60,10 @@ class GigListView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        gigs = Gig.objects.filter(talent=talent)
-        serializer = GigSerializer(gigs, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        gigs = Gig.objects.filter(talent=talent).order_by("id")
+        page = self.paginate_queryset(gigs)
+        serializer = GigSerializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
     def get_talent_object(self, talent_id, user):
         """
@@ -266,7 +268,7 @@ class GigUpdateView(APIView):
         return gig
 
 
-class GigUserListView(APIView):
+class GigUserListView(PaginatedAPIView):
     """
     API view for listing all gig objects for the current user.
     
@@ -320,12 +322,15 @@ class GigUserListView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
+        gigs = gigs.order_by("id")
+
         # Use GigListSerializer for cleaner list response
-        serializer = GigListSerializer(gigs, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        page = self.paginate_queryset(gigs)
+        serializer = GigListSerializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
 
-class GigSearchView(APIView):
+class GigSearchView(PaginatedAPIView):
     """
     API view for searching gig objects by client location.
     
@@ -407,7 +412,7 @@ class GigSearchView(APIView):
                         D(km=dist)
                     )
                 )
-                .order_by("distance")
+                .order_by("distance", "id")
             )
             
             # Apply text search if provided
@@ -417,8 +422,9 @@ class GigSearchView(APIView):
                     models.Q(description__icontains=search_query)
                 )
             
-            serializer = GigSerializer(gigs, many=True)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            page = self.paginate_queryset(gigs)
+            serializer = GigSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
             
         except ValueError:
             return Response(

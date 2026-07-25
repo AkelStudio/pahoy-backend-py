@@ -1,12 +1,13 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from pahoy.pagination import PaginatedAPIView
 from rest_framework import status, permissions
 from .models import Message, ChatRoom
 from .serializers import MessageSerializer, ChatRoomSerializer
 from profiles.models import Profile
 
 
-class ChatRoomListView(APIView):
+class ChatRoomListView(PaginatedAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
@@ -20,10 +21,13 @@ class ChatRoomListView(APIView):
             )
 
         # Get all chat rooms where the user is a participant
-        rooms = ChatRoom.objects.filter(participants=profile).prefetch_related('participants')
+        rooms = ChatRoom.objects.filter(
+            participants=profile
+        ).prefetch_related('participants').order_by('-created_at', 'id')
 
-        serializer = ChatRoomSerializer(rooms, many=True)
-        return Response(serializer.data)
+        page = self.paginate_queryset(rooms)
+        serializer = ChatRoomSerializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
 
 class MessageSyncView(APIView):

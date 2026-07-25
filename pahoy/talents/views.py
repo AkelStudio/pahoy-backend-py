@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from pahoy.pagination import PaginatedAPIView
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.gis.geos import Point
@@ -9,7 +10,7 @@ from .models import TalentProfile
 from .serializers import TalentSerializer
 
 
-class TalentSearchView(APIView):
+class TalentSearchView(PaginatedAPIView):
     """
     API view for searching talent profile objects by client location.
 
@@ -81,10 +82,11 @@ class TalentSearchView(APIView):
                 )
             ).annotate(
                 distance=Distance("profile__user__location", client_point)
-            ).order_by("distance")
+            ).order_by("distance", "id")
 
-            serializer = TalentSerializer(talents, many=True)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            page = self.paginate_queryset(talents)
+            serializer = TalentSerializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
 
         except ValueError:
             return Response(

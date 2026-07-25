@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from pahoy.pagination import PaginatedAPIView
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from django.db import models
@@ -12,7 +13,7 @@ from .models import Contract
 from clients.models import ClientProfile
 
 
-class ContractListView(APIView):
+class ContractListView(PaginatedAPIView):
     """
     API view for listing contract objects filtered by current user.
 
@@ -97,9 +98,11 @@ class ContractListView(APIView):
         if max_updated_at:
             contracts = contracts.filter(updated_at__lte=max_updated_at)
 
-        serializer = ContractSerializer(contracts, many=True)
+        contracts = contracts.order_by("-created_at", "id")
+        page = self.paginate_queryset(contracts)
+        serializer = ContractSerializer(page, many=True)
 
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return self.get_paginated_response(serializer.data)
 
 
 class ContractRetrieveView(APIView):

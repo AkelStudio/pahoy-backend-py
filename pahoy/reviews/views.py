@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from pahoy.pagination import PaginatedAPIView
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from django.db import models
@@ -13,7 +14,7 @@ from .serializers import (
 from .models import ContractCrossReview
 
 
-class ReviewListView(APIView):
+class ReviewListView(PaginatedAPIView):
     """
     API view for listing review objects filtered by Gig.
     
@@ -45,11 +46,13 @@ class ReviewListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Get all reviews related to the gig through contracts
-        reviews = ContractCrossReview.objects.filter(contract__gig__id=gig_id)
-        
-        serializer = ReviewSerializer(reviews, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        reviews = ContractCrossReview.objects.filter(
+            contract__gig__id=gig_id
+        ).order_by("id")
+
+        page = self.paginate_queryset(reviews)
+        serializer = ReviewSerializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
 
 class ReviewRetrieveView(APIView):
@@ -88,7 +91,7 @@ class ReviewRetrieveView(APIView):
             )
 
 
-class ReviewUserListView(APIView):
+class ReviewUserListView(PaginatedAPIView):
     """
     API view for listing all review objects for the current user.
     
@@ -159,9 +162,12 @@ class ReviewUserListView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
+        reviews = reviews.order_by("id")
+
         # Use ReviewListSerializer for cleaner list response with context
-        serializer = ReviewListSerializer(reviews, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        page = self.paginate_queryset(reviews)
+        serializer = ReviewListSerializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
 
 class ReviewCreateView(APIView):
