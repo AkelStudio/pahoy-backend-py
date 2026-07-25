@@ -64,7 +64,7 @@ class LoginView(APIView):
     """
     API view for user login.
 
-    Accepts username and password fields.
+    Accepts email and password fields.
     Returns 200 OK with user data on success, 401 Unauthorized on failure.
 
     Request body:
@@ -82,7 +82,7 @@ class LoginView(APIView):
         Handle login request.
 
         Args:
-            request: DRF Request object with username and password
+            request: DRF Request object with email and password
 
         Returns:
             Response: 200 OK with user data on success
