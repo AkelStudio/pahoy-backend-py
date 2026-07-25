@@ -56,21 +56,21 @@ A registered account receives both a `Profile`, a `ClientProfile`, and a `Talent
 
 ## Authentication
 
-Protected endpoints accept either session or token authentication.
+Protected API endpoints require token authentication.
 
-### Session authentication
+### Registration and token authentication
 
-1. `POST /api/auth/register/`
-2. `POST /api/auth/login/` — returns user data and a token while establishing a session cookie.
-3. Send the `sessionid` cookie with protected requests.
-4. `POST /api/auth/logout/` to end the session.
-
-### Token authentication
-
-1. `POST /api/auth/token/obtain/` with email and password. Email matching is case-insensitive.
+1. `POST /api/auth/register/` with username, email, password, and password confirmation — returns user data plus an authentication token.
 2. Send `Authorization: Token <token>` with protected requests.
-3. `POST /api/auth/token/refresh/` with the current token to rotate it.
-4. `POST /api/auth/token/logout/` with the token in the JSON body to delete it.
+3. Alternatively, `POST /api/auth/token/obtain/` with email and password returns user data plus a token.
+4. `POST /api/auth/token/refresh/` with the current token to rotate it.
+5. `POST /api/auth/token/logout/` with the token in the JSON body to delete it.
+
+### Login and token authentication
+
+1. `POST /api/auth/login/` with email and password — returns user data plus a token and establishes a session cookie.
+2. Send `Authorization: Token <token>` with protected requests. The session cookie alone is not accepted by the current DRF API configuration.
+3. `POST /api/auth/logout/` to end the session and optionally delete the token.
 
 ## API endpoints
 

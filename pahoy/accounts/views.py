@@ -26,7 +26,8 @@ class RegisterView(APIView):
     API view for user registration.
 
     Accepts username, email, password, and password_confirm fields.
-    Returns 201 Created on success, 400 Bad Request on validation error.
+    Returns 201 Created with user data and an authentication token on
+    success, 400 Bad Request on validation error.
 
     Request body:
         {
@@ -34,6 +35,12 @@ class RegisterView(APIView):
             "email": "string (required, valid email, unique)",
             "password": "string (required, min 8 chars)",
             "password_confirm": "string (required, must match password)"
+        }
+
+    Successful response:
+        {
+            "user": { ... },
+            "token": "string"
         }
 
     POST /api/auth/register/
@@ -48,15 +55,19 @@ class RegisterView(APIView):
             request: DRF Request object with validated data
 
         Returns:
-            Response: 201 Created with user data on success
+            Response: 201 Created with user data and token on success
             Response: 400 Bad Request with errors on validation failure
         """
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
+            token, _ = Token.objects.get_or_create(user=user)
             return Response(
-                UserSerializer(user).data,
-                status=status.HTTP_201_CREATED
+                {
+                    "user": UserSerializer(user).data,
+                    "token": token.key,
+                },
+                status=status.HTTP_201_CREATED,
             )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

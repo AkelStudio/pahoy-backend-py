@@ -357,12 +357,15 @@ class RegisterViewTest(TestCase):
         response = self.client.post("/api/auth/register/", self.valid_data, format="json")
         
         response_data = response.json()
-        self.assertIn("id", response_data)
-        self.assertIn("username", response_data)
-        self.assertIn("email", response_data)
-        self.assertIn("is_staff", response_data)
-        self.assertIn("is_active", response_data)
-        self.assertIn("created_at", response_data)
+        user_data = response_data["user"]
+        self.assertIn("id", user_data)
+        self.assertIn("username", user_data)
+        self.assertIn("email", user_data)
+        self.assertIn("is_staff", user_data)
+        self.assertIn("is_active", user_data)
+        self.assertIn("created_at", user_data)
+        self.assertIn("token", response_data)
+        self.assertTrue(response_data["token"])
 
     def test_registration_response_excludes_password(self):
         """
