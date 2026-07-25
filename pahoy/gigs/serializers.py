@@ -16,8 +16,10 @@ class GigSerializer(serializers.ModelSerializer):
             "talent",
             "name",
             "description",
+            "gig_front_img",
             "images_uris",
             "price",
+            "price_type",
             "is_active",
             "tags",
             "created_at",
@@ -41,7 +43,10 @@ class GigListSerializer(serializers.ModelSerializer):
             "talent",
             "name",
             "description",
+            "gig_front_img",
+            "images_uris",
             "price",
+            "price_type",
             "is_active",
             "created_at",
             "updated_at",
@@ -62,8 +67,10 @@ class GigCreateSerializer(serializers.ModelSerializer):
         fields = (
             "name",
             "description",
+            "gig_front_img",
             "images_uris",
             "price",
+            "price_type",
             "is_active",
             "tags",
         )
@@ -158,8 +165,10 @@ class GigUpdateSerializer(serializers.ModelSerializer):
         fields = (
             "name",
             "description",
+            "gig_front_img",
             "images_uris",
             "price",
+            "price_type",
             "is_active",
             "tags",
         )

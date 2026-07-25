@@ -114,7 +114,7 @@ class LoginSerializer(serializers.Serializer):
     Validates credentials and returns user information on success.
     """
     
-    username = serializers.CharField(required=True)
+    email = serializers.EmailField(required=True)
     password = serializers.CharField(required=True, write_only=True)
     
     def validate(self, attrs):
@@ -125,7 +125,7 @@ class LoginSerializer(serializers.Serializer):
         against the custom user model with proper password hashing.
         
         Args:
-            attrs: Dictionary with username and password
+            attrs: Dictionary with email and password
             
         Returns:
             dict: Validated attributes including user object
@@ -133,14 +133,14 @@ class LoginSerializer(serializers.Serializer):
         Raises:
             ValidationError: If credentials are invalid
         """
-        username = attrs.get("username")
+        email = attrs.get("email")
         password = attrs.get("password")
         
-        if not username or not password:
-            raise serializers.ValidationError("Username and password are required")
+        if not email or not password:
+            raise serializers.ValidationError("Email and password are required")
         
         # Authenticate using Django's authentication system
-        user = authenticate(username=username, password=password)
+        user = authenticate(email=email, password=password)
         
         if user is None:
             raise serializers.ValidationError("Invalid credentials")

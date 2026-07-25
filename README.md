@@ -1,501 +1,297 @@
-# PaHoy - Backend
+# PaHoy Backend
 
-A freelancing platform backend built with Django 6.0 that connects nearby clients with freelancers (Talents) through geolocation-based gig discovery.
+PaHoy is a Django REST API for a location-aware freelancing platform. Clients discover nearby Talents, Skills, and Gigs; authenticated users can manage profiles and marketplace activity through session or token authentication.
 
-## Features
+> **Documentation source of truth:** the routed URL configuration, views, serializers, and models. The complete frontend contract is in [`../api-spec.json`](../api-spec.json) and [`../openapi.yaml`](../openapi.yaml). See [`../API-SPEC-README.md`](../API-SPEC-README.md) for the handoff summary.
 
-### Authentication & User Management
-- Custom user model with UUID primary keys
-- **Session-based authentication** (primary for web/admin)
-- **Token-based authentication** (for mobile apps/SPAs)
-- User registration with validation (password strength, username/email uniqueness)
-- Secure login/logout endpoints
-- Username and email uniqueness enforcement
+## Current implementation
 
-### Geolocation Features
-- Geospatial queries using PostGIS
-- Search for gigs, skills, and talents within a distance from user location
-- Distance-based ordering of results
+The backend currently exposes **40 paths and 41 API operations** across eight API groups:
 
-### API Endpoints
+| Group | Prefix | Operations | State |
+|---|---|---:|---|
+| Authentication | `/api/auth/` | 11 | Implemented |
+| Profiles | `/api/profile/` | 2 | Implemented |
+| Skills | `/api/skills/` | 7 | Implemented |
+| Gigs | `/api/gigs/` | 7 | Implemented |
+| Contracts | `/api/contracts/` | 6 | Implemented |
+| Reviews | `/api/reviews/` | 4 | Implemented with creation route disabled |
+| Talents | `/api/talents/` | 1 | Implemented search |
+| Chat | `/api/chat/` | 3 | REST message sync implemented |
 
-#### Authentication (`/api/auth/`)
+Models also exist for Blog, KYC, and other planned domains, but those apps do not currently expose public API routes.
 
-**Session Authentication (primary for web/admin):**
-- `POST /register/` - Register a new user
-- `POST /login/` - Login and create session
-- `POST /logout/` - Logout and terminate session
-- `GET /user/` - Get authenticated user profile
-- `POST /change-password/` - Change user password
-- `POST /change-email/` - Change user email
-- `DELETE /delete-account/` - Delete user account
-- `PATCH /update-location/` - Update user location (geolocation)
+## Platform flow
 
-**Token Authentication (for mobile apps/SPAs):**
-- `POST /token/obtain/` - Obtain authentication token (username + password)
-- `POST /token/refresh/` - Refresh authentication token
-- `POST /token/logout/` - Logout and delete token
+```text
+Register
+   │
+   ▼
+User ──signals──> Profile ──signals──> ClientProfile + TalentProfile
+   │                                      │
+   ├── authenticate (session or token)    ├── Talent: skills and gigs
+   └── set location and profile           └── Client: discover and contract
+                                             │
+                                             ▼
+                              Contract Proposal (Propuesta)
+                                             │
+                                             ▼
+                              Accept → Active → Concluded
+                                             │
+                              Review record + messaging data
+```
 
-#### Profiles (`/api/profile/`)
-- `GET /retrieve/` - Get authenticated user profile
-- `PATCH /update/` - Update authenticated user profile
+A registered account receives both a `Profile`, a `ClientProfile`, and a `TalentProfile` through signal handlers. The product can therefore support both roles from one account; the current API does not expose a separate role-selection endpoint.
 
-#### Skills (`/api/skills/`)
-- `GET /list/?talent=<uuid>` - List skills by talent
-- `GET /retrieve/<uuid:skill_id>` - Get single skill
-- `POST /create/` - Create skill
-- `PATCH /update/<uuid:skill_id>` - Update skill
-- `DELETE /delete/<uuid:skill_id>` - Delete skill
-- `GET /my-skills/` - Get current user's skills
-- `GET /search/?latitude=&longitude=&distance=&search=&proficiency=` - Search skills
+## Technology stack
 
-#### Gigs (`/api/gigs/`)
-- `GET /list/?talent=<uuid>` - List gigs by talent
-- `GET /retrieve/<uuid:gig_id>` - Get single gig
-- `POST /create/` - Create gig
-- `PATCH /update/<uuid:gig_id>` - Update gig
-- `DELETE /delete/<uuid:gig_id>` - Delete gig
-- `GET /my-gigs/` - Get current user's gigs
-- `GET /search/?latitude=&longitude=&distance=&search=` - Search gigs by location
-
-#### Contracts (`/api/contracts/`)
-- `GET /list/` - List current user's contracts (as client or talent)
-- `GET /retrieve/<uuid:contract_id>` - Get single contract
-- `POST /create/` - Create contract (uses gig's `price` and `price_type` if not provided)
-- `PATCH /update/<uuid:contract_id>` - Update contract (updateable fields: `status`, `price`, `price_type`)
-- `DELETE /delete/<uuid:contract_id>` - Delete contract
-- `PATCH /accept/<uuid:contract_id>/` - Accept a contract proposal (sets client and status to ACTIVE)
-
-#### Reviews (`/api/reviews/`)
-- `GET /list/?gig=<uuid>` - Get all reviews for a gig
-- `GET /retrieve/<uuid:review_id>` - Get single review
-- `POST /create/` - Create review (client only: `contract`, `client_review`, `client_satisfaction`)
-- `PATCH /update/<uuid:review_id>` - Update review (unified `review` and `satisfaction` fields, auto-routed to client or talent based on role)
-- `GET /my-reviews/` - List current user's reviews (as client or talent)
-
-#### Talents (`/api/talents/`)
-- `GET /search/?latitude=&longitude=&distance=` - Search talents by location (includes skills)
-
-#### Chat (`/api/chat/`)
-- `GET /rooms/` - List chat rooms for authenticated user
-- `GET /rooms/{room_id}/messages/` - Get messages in a chat room
-- `POST /rooms/{room_id}/messages/` - Send a message to a chat room
-
-## Tech Stack
-
-- **Framework**: Django 6.0
-- **Language**: Python 3.12.3
-- **Database**: PostgreSQL with PostGIS
-- **API**: Django REST Framework
-- **Auth**: Token Authentication + Session Authentication
-
-## Installation
-
-### Prerequisites
 - Python 3.12.3
-- PostgreSQL with PostGIS extension
-- Virtual environment (venv)
+- Django 6.0
+- Django REST Framework
+- PostgreSQL with PostGIS
+- Session authentication for web/admin clients
+- DRF token authentication for mobile and SPA clients
+- AWS S3 / `django-storages` configuration for media storage
+- AWS Elastic Beanstalk deployment configuration
 
-### Setup
+## Authentication
 
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd pahoy-backend
-```
+Protected endpoints accept either session or token authentication.
 
-2. Create and activate virtual environment:
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Linux/macOS
-# or
-.venv\Scripts\activate  # Windows
-```
+### Session authentication
 
-3. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+1. `POST /api/auth/register/`
+2. `POST /api/auth/login/` — returns user data and a token while establishing a session cookie.
+3. Send the `sessionid` cookie with protected requests.
+4. `POST /api/auth/logout/` to end the session.
 
-4. Configure environment variables:
-- Ensure `.env` file exists with required environment variables
+### Token authentication
 
-5. Set up database:
-```bash
-createdb pahoy
-cd pahoy-backend/pahoy
-python manage.py migrate
-```
+1. `POST /api/auth/token/obtain/` with username and password.
+2. Send `Authorization: Token <token>` with protected requests.
+3. `POST /api/auth/token/refresh/` with the current token to rotate it.
+4. `POST /api/auth/token/logout/` with the token in the JSON body to delete it.
 
-6. Create superuser (optional):
-```bash
-python manage.py createsuperuser
-```
+## API endpoints
 
-7. Run development server:
-```bash
-python manage.py runserver
-```
+All routes below are relative to the `/api/` prefix and require authentication unless marked **Public**.
 
-## Project Structure
+### Authentication — `/api/auth/`
 
-```
-pahoy-backend/
-├── pahoy/
-│   ├── accounts/              # User accounts app (COMPLETED)
-│   │   ├── models.py         # Custom User model
-│   │   ├── views.py          # Authentication views
-│   │   ├── serializers.py    # DRF serializers
-│   │   └── urls.py           # Account routes
-│   ├── blog/                  # Blog app (COMPLETED)
-│   │   ├── models.py         # Post and Category models
-│   │   ├── views.py
-│   │   ├── admin.py
-│   │   └── migrations/
-│   ├── chat/                  # Chat app (COMPLETED)
-│   │   ├── models.py         # ChatRoom and Message models
-│   │   ├── views.py
-│   │   ├── serializers.py    # DRF serializers
-│   │   ├── urls.py
-│   │   └── migrations/
-│   ├── clients/               # Client profile app (COMPLETED)
-│   │   ├── models.py         # ClientProfile model
-│   │   └── views.py
-│   ├── contracts/             # Contract app (COMPLETED)
-│   │   ├── models.py         # Contract model
-│   │   ├── serializers.py    # DRF serializers
-│   │   ├── views.py          # CRUD + accept proposal endpoint
-│   │   └── urls.py           # Contract routes
-│   ├── gigs/                  # Gig app (COMPLETED)
-│   │   ├── models.py         # Gig model
-│   │   ├── serializers.py    # DRF serializers
-│   │   ├── views.py          # CRUD + geolocation search
-│   │   └── urls.py           # Gig routes
-│   ├── knowledge/             # Knowledge base app (PLANNED)
-│   │   ├── models.py         # Knowledge model (pending)
-│   │   ├── views.py
-│   │   └── migrations/
-│   ├── kyc/                   # KYC verification app (COMPLETED)
-│   │   ├── models.py         # KYC model with document storage
-│   │   ├── views.py
-│   │   └── migrations/
-│   ├── pahoy/                 # Core project settings
-│   │   ├── settings.py       # Settings loader
-│   │   ├── base.py           # Base configuration
-│   │   ├── dev.py            # Development settings
-│   │   └── prod.py           # Production settings
-│   ├── profiles/              # Profile app (COMPLETED)
-│   │   ├── models.py         # Profile model with geolocation
-│   │   ├── serializers.py    # DRF serializers
-│   │   ├── views.py          # CRUD + location update
-│   │   └── urls.py           # Profile routes
-│   ├── reviews/               # Review app (COMPLETED)
-│   │   ├── models.py         # ContractCrossReview model
-│   │   ├── serializers.py    # DRF serializers
-│   │   ├── views.py          # CRUD operations
-│   │   └── urls.py           # Review routes
-│   ├── skills/                # Skills app (COMPLETED)
-│   │   ├── models.py         # Skill model
-│   │   ├── serializers.py    # DRF serializers
-│   │   ├── views.py          # CRUD + geolocation search
-│   │   └── urls.py           # Skill routes
-│   ├── support/               # Support ticket app (PLANNED)
-│   │   ├── models.py         # Support model (pending)
-│   │   ├── views.py
-│   │   └── migrations/
-│   ├── talents/               # Talents app (COMPLETED)
-│   │   ├── models.py         # TalentProfile model
-│   │   ├── serializers.py    # DRF serializers
-│   │   ├── views.py          # Location-based search
-│   │   └── urls.py           # Talent routes
-│   └── manage.py
-├── .ebextensions/             # Elastic Beanstalk configuration
-│   ├── gdal.config
-│   └── wsgi_override.config
-├── .github/
-│   └── workflows/             # CI/CD workflows
-│       └── deploy.yml
-├── .env                       # Environment variables
-├── .gitignore                 # Git ignore rules
-├── requirements.txt           # Python dependencies
-└── README.md
-```
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/register/` | Register a user — **Public** |
+| POST | `/login/` | Create a session and return user/token — **Public** |
+| POST | `/logout/` | End session and optionally delete token |
+| GET | `/user/` | Get authenticated user |
+| POST | `/change-email/` | Change email after password verification |
+| POST | `/change-password/` | Change password after current-password verification |
+| POST | `/delete-account/` | Delete account after password verification |
+| PATCH | `/update-location/` | Store latitude/longitude on the User |
+| POST | `/token/obtain/` | Obtain token — **Public** |
+| POST | `/token/refresh/` | Rotate token — **Public** |
+| POST | `/token/logout/` | Delete token — **Public route** |
 
-## Application Status
+### Profiles — `/api/profile/`
 
-### ✅ Completed
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/retrieve/` | Retrieve authenticated Profile |
+| PATCH | `/update/` | Partially update profile and optional image |
 
-- **Accounts App** - User authentication and management (COMPLETED)
-  - Custom User model with UUID primary keys
-  - Session-based authentication
-  - Token-based authentication
-  - User registration with validation
-  - Login/logout endpoints
-  - User profile retrieval
-  - Password and email change
-  - Account deletion
-  - Location update
+### Skills — `/api/skills/`
 
-- **Profiles App** - Extended user information (COMPLETED)
-  - Profile model with geolocation (PointField)
-  - Profile retrieval and update
-  - Location update endpoint
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/search/` | Search by location, text, and proficiency |
+| GET | `/list/?talent=<uuid>` | List skills for a talent |
+| GET | `/retrieve/<uuid:skill_id>` | Retrieve a skill; this route currently has no trailing slash |
+| POST | `/create/` | Create a skill for the authenticated TalentProfile |
+| PATCH | `/update/<uuid:skill_id>/` | Update an owned skill |
+| DELETE | `/delete/<uuid:skill_id>/` | Delete an owned skill |
+| GET | `/my-skills/` | List the authenticated user's skills |
 
-- **Skills App** - Skill management for talents (COMPLETED)
-  - CRUD operations
-  - List by talent
-  - My-skills endpoint
-  - Search with location, text, and proficiency filters
-  - Validation for all fields
+### Gigs — `/api/gigs/`
 
-- **Gigs App** - Gig creation and management (COMPLETED)
-  - CRUD operations
-  - List by talent
-  - My-gigs endpoint
-  - Search with location-based filtering
-  - Image URIs and tags support
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/list/?talent=<uuid>` | List gigs for an owned talent profile |
+| GET | `/retrieve/<uuid:gig_id>/` | Retrieve a gig |
+| POST | `/create/` | Create a gig for the authenticated TalentProfile |
+| PATCH | `/update/<uuid:gig_id>/` | Update an owned gig |
+| DELETE | `/delete/<uuid:gig_id>/` | Delete an owned gig |
+| GET | `/search/` | Search active gigs by location and text |
+| GET | `/my-gigs/` | List own gigs; optional `is_active=true|false` |
 
-- **Contracts App** - Gig contract lifecycle management (COMPLETED)
-  - CRUD operations
-  - Contract creation with gig defaults (price, price_type)
-  - Contract acceptance endpoint (sets client and status to ACTIVE)
-  - Status tracking (Activo, Concluido, Confirmado, Disputa, Cancelado)
-  - Price and price type management (FIXED/HOURLY)
-  - Client-Gig relationship
-  - List returns contracts where user is client or talent
+Gig create/update serializers currently expose `name`, `description`, `images_uris`, `price`, `is_active`, and `tags`. The model fields `gig_front_img` and `price_type` are not exposed by those serializers yet.
 
-- **Reviews App** - Client and talent review system (COMPLETED)
-  - Review listing by gig
-  - Review creation (client only)
-  - Review update with role-based routing (client/talent)
-  - Unified `review` and `satisfaction` fields
-  - User review listing
+### Contracts — `/api/contracts/`
 
-- **Talents App** - Talent search (COMPLETED)
-  - Location-based search
-  - Distance-based ordering
-  - Includes skills in response
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/list/` | List contracts involving the authenticated user, with filters |
+| GET | `/retrieve/<uuid:contract_id>/` | Retrieve a contract |
+| POST | `/create/` | Create a `Propuesta`; price fields default from the Gig |
+| PATCH | `/update/<uuid:contract_id>/` | Update status or price fields |
+| DELETE | `/delete/<uuid:contract_id>/` | Delete an owned contract |
+| PATCH | `/accept/<uuid:contract_id>/` | Assign current user as client and change `Propuesta` to `Activo` |
 
-- **Clients App** - Client profile management (COMPLETED)
-  - Signal-based creation when Profile is created
+Contract statuses are `Propuesta`, `Activo`, `Concluido`, `Confirmado`, `Disputa`, and `Cancelado`. Price types are `Fijo` and `Horas`.
 
-- **Chat App** - Real-time messaging (COMPLETED)
-  - ChatRoom model with participants
-  - Message model with file attachments
-  - Contract-based room association
-  - Message sync endpoint
+### Reviews — `/api/reviews/`
 
-- **Blog App** - Blog post management (COMPLETED)
-  - Post model with categories
-  - Status tracking (Draft, Published, Archived)
-  - Featured image support
-  - Slug generation and view counting
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/list/?gig=<uuid>` | List review records for a Gig |
+| GET | `/retrieve/<uuid:review_id>/` | Retrieve a review |
+| PATCH | `/update/<uuid:review_id>/` | Update the caller's client or Talent review fields |
+| GET | `/my-reviews/` | List involved reviews with optional filters |
 
-- **KYC App** - Identity verification (COMPLETED)
-  - KYC verification model with document storage
-  - One-to-one relationship with Profile
+`ReviewCreateView` exists in code but `/create/` is currently commented out of `reviews/urls.py`. A review record is created by the active contract post-save signal, subject to the current contract lifecycle implementation.
 
-### 🚧 In Development
+### Talents — `/api/talents/`
 
-- **Billing App** - Client billing methods (pending)
-- **Payment App** - Talent payment processing (pending)
-- **WebSocket Integration** - Real-time chat via Django Channels
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/search/` | Search TalentProfiles by location, ordered by distance |
 
-### 📋 Planned
+### Chat — `/api/chat/`
 
-- **Knowledge Base App** - Q&A system
-- **Support App** - Support ticket system
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/rooms/` | List rooms containing the authenticated Profile |
+| GET | `/rooms/<uuid:room_id>/messages/` | Retrieve messages, optionally using `after_id` |
+| POST | `/rooms/<uuid:room_id>/messages/` | Send a message with optional attachment |
 
-## API Usage Examples
+The current chat implementation is REST-based message synchronization. WebSocket integration is not active, the old consumer is not present, and no public endpoint creates ChatRooms. ChatRoom records must therefore already exist through another trusted workflow.
 
-### Register User
-```bash
-curl -X POST http://localhost:8000/api/auth/register/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "johndoe",
-    "email": "john@example.com",
-    "password": "password123",
-    "password_confirm": "password123"
-  }'
-```
+## Geolocation behavior
 
-### Login (Session)
-```bash
-curl -X POST http://localhost:8000/api/auth/login/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "johndoe",
-    "password": "password123"
-  }' \
-  -c cookies.txt
-```
+Skills, gigs, and talents use the authenticated user's `User.location` unless both `latitude` and `longitude` are supplied. The supplied coordinates override the stored location. The current view default for `distance` is 5 km.
 
-### Get User Profile (Session)
-```bash
-curl -X GET http://localhost:8000/api/auth/user/ \
-  -b cookies.txt
-```
+Search implementation uses PostGIS `Point`, `dwithin`, and `Distance`; results are ordered by calculated distance where the view annotates it.
 
-### Logout (Session)
-```bash
-curl -X POST http://localhost:8000/api/auth/logout/ \
-  -b cookies.txt
-```
-
-### Update User Location (Session)
-```bash
-curl -X PATCH http://localhost:8000/api/auth/update-location/ \
-  -H "Content-Type: application/json" \
-  -b cookies.txt \
-  -d '{
-    "latitude": 40.7128,
-    "longitude": -74.0060
-  }'
-```
-
-### Create Contract (uses gig's price/price_type)
-```bash
-curl -X POST http://localhost:8000/api/contracts/create/ \
-  -H "Content-Type: application/json" \
-  -b cookies.txt \
-  -d '{
-    "gig": "uuid-of-gig",
-    "price": 100.00,
-    "price_type": "Fijo"
-  }'
-```
-
-### Accept Contract Proposal
-```bash
-curl -X PATCH http://localhost:8000/api/contracts/accept/UUID-OF-CONTRACT/ \
-  -b cookies.txt
-```
-
-### Token Authentication (for mobile apps/SPAs)
-
-**Obtain Token:**
-```bash
-curl -X POST http://localhost:8000/api/auth/token/obtain/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "johndoe",
-    "password": "password123"
-  }'
-```
-
-**Make Requests with Token:**
-```bash
-curl -X GET http://localhost:8000/api/profile/retrieve/ \
-  -H "Authorization: Token YOUR_TOKEN_HERE"
-```
-
-**Refresh Token:**
-```bash
-curl -X POST http://localhost:8000/api/auth/token/refresh/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "token": "YOUR_TOKEN_HERE"
-  }'
-```
-
-**Logout (Delete Token):**
-```bash
-curl -X POST http://localhost:8000/api/auth/token/logout/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "token": "YOUR_TOKEN_HERE"
-  }'
-```
-
-### Search Gigs by Location
-```bash
-curl -X GET "http://localhost:8000/api/gigs/search/?latitude=40.7128&longitude=-74.0060&distance=50&search=guitar" \
-  -b cookies.txt
-```
-
-### Search Skills by Location
-```bash
-curl -X GET "http://localhost:8000/api/skills/search/?latitude=40.7128&longitude=-74.0060&distance=50&proficiency=4" \
-  -b cookies.txt
-```
-
-### Search Talents by Location
-```bash
-curl -X GET "http://localhost:8000/api/talents/search/?latitude=40.7128&longitude=-74.0060&distance=50" \
-  -b cookies.txt
-```
-
-### Chat API Examples
-
-**List chat rooms:**
-```bash
-curl -X GET http://localhost:8000/api/chat/rooms/ \
-  -b cookies.txt
-```
-
-**Send message:**
-```bash
-curl -X POST http://localhost:8000/api/chat/rooms/ROOM-ID/messages/ \
-  -H "Content-Type: application/json" \
-  -b cookies.txt \
-  -d '{
-    "content": "Hello, how are you?"
-  }'
-```
-
-## Geospatial Queries
-
-The project uses PostGIS for geospatial queries:
-
-- `dwithin` - Filter objects within a distance from a point
-- `Distance` - Calculate distance between two points
-- `Point` - Create point geometries from coordinates
-
-Example search query:
 ```python
 from django.contrib.gis.geos import Point
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.measure import D
 
-client_point = Point(longitude, latitude, srid=4326)
+point = Point(longitude, latitude, srid=4326)
 gigs = Gig.objects.filter(
-    talent__profile__location__dwithin=(client_point, D(km=50))
-).annotate(distance=Distance("talent__profile__location", client_point))
+    talent__profile__user__location__dwithin=(point, D(km=5))
+).annotate(
+    distance=Distance("talent__profile__user__location", point)
+).order_by("distance")
 ```
 
-## Common Commands
+## Domain models
+
+| Model | Current role |
+|---|---|
+| `User` | UUID account, credentials, location, activation state |
+| `Profile` | Personal details, profile image, KYC flags |
+| `ClientProfile` | Client role linked one-to-one to Profile |
+| `TalentProfile` | Talent role linked one-to-one to Profile |
+| `Skill` | Talent capability with proficiency and experience choices |
+| `Gig` | Talent offering with price, images/tags, and active state |
+| `Contract` | Gig proposal and lifecycle record |
+| `ContractCrossReview` | Client/Talent review fields for a contract |
+| `ChatRoom` | Profile participants and optional contract association |
+| `Message` | Room message, sender, content, and optional attachment |
+| `Kyc` | KYC document storage model; no public route yet |
+| `Category`, `Post` | Blog models; no public route yet |
+
+All application primary keys use UUIDs where implemented. User location uses WGS84 (`SRID 4326`) PostGIS points; GeoJSON coordinates use `[longitude, latitude]` ordering.
+
+## Setup
+
+### Prerequisites
+
+- Python 3.12.3
+- PostgreSQL with the PostGIS extension
+- `createdb`, GDAL, and the platform's required system libraries
+
+### Installation
 
 ```bash
-# Run development server
-python manage.py runserver
-
-# Run tests
-python manage.py test
-
-# Apply migrations
-python manage.py migrate
-
-# Create new migration
-python manage.py makemigrations
-
-# Create superuser
-python manage.py createsuperuser
-
-# Check for issues
-python manage.py check
+git clone <repository-url>
+cd pahoy-backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-## Development Notes
+Configure the required environment variables in `.env`, then create and migrate the database:
 
-- **Commit Format**: Angular Conventional Commits (e.g., `feat:`, `fix:`, `refactor:`)
-- **Environment Files**: `base.py` → `dev.py` or `prod.py` inheritance chain
-- **Database**: PostgreSQL with PostGIS extension required for geolocation features
-- **Virtual Environment**: Located at `pahoy-backend/.venv`
-- **All views**: Written as Class Based Views (APIView)
-- **API Documentation**: See `api-spec.json` for complete OpenAPI 3.0 specification
-- **Contract Creation**: Contracts can be created without specifying price/price_type; the gig's values will be used as defaults
-- **Contract Acceptance**: Only contracts with status `PROPOSAL` can be accepted, which sets the client and changes status to `ACTIVE`
+```bash
+createdb pahoy
+cd pahoy
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+Run the development server from `pahoy-backend/pahoy/`:
+
+```bash
+source ../.venv/bin/activate
+python manage.py runserver
+```
+
+The Django admin is available at `/admin/`.
+
+## Common commands
+
+Run commands from `pahoy-backend/pahoy/` with `.venv` activated:
+
+```bash
+python manage.py check
+python manage.py test
+python manage.py migrate
+python manage.py makemigrations
+python manage.py runserver
+```
+
+## Project structure
+
+```text
+pahoy-backend/
+├── pahoy/
+│   ├── accounts/       # User authentication and token/session flows
+│   ├── profiles/       # Profile retrieval and updates
+│   ├── skills/         # Talent skills and geospatial search
+│   ├── gigs/           # Talent gigs and geospatial search
+│   ├── contracts/      # Proposal and contract lifecycle
+│   ├── reviews/        # Contract review retrieval and updates
+│   ├── talents/        # Talent geospatial search
+│   ├── chat/           # Chat rooms and REST message synchronization
+│   ├── clients/        # ClientProfile model and signal support
+│   ├── kyc/            # KYC model, currently without public routes
+│   ├── blog/           # Blog models, currently without public routes
+│   └── pahoy/          # Settings, URL routing, ASGI, and WSGI
+├── .ebextensions/      # Elastic Beanstalk configuration
+├── .github/workflows/  # Deployment workflow
+├── .env                # Local environment configuration
+├── requirements.txt
+└── README.md
+```
+
+## Current limitations and next work
+
+- Add and route a KYC API with permissions and verification workflow.
+- Add public Blog, Knowledge, and Support APIs.
+- Implement Billing and Payment domains.
+- Enable WebSocket chat after authentication and room-membership rules are defined.
+- Add a trusted ChatRoom creation workflow; the previous contract chat-room signal is disabled.
+- Re-enable and validate the review creation route after the contract/review lifecycle is finalized.
+- Harden ownership checks on contract update/accept and room message access before production use.
+
+## Documentation and conventions
+
+- OpenAPI contract: `../api-spec.json` and `../openapi.yaml`.
+- Frontend handoff: `../API-SPEC-README.md`.
+- Product user flows: `../USER_STORIES.md`.
+- Commit messages follow Angular Conventional Commits, for example `feat(chat): add room membership checks`.
+- Do not commit secrets from `.env` or private deployment keys.
 
 ## License
 

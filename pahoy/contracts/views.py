@@ -150,7 +150,8 @@ class ContractRetrieveView(APIView):
             Contract: Contract object if ownership verified
 
         Raises:
-            Contract.DoesNotExist: If contract doesn't exist or belongs to another user
+            Contract.DoesNotExist: If contract doesn't exist or belongs to
+            another user
         """
         contract = Contract.objects.get(id=contract_id)
 
@@ -171,7 +172,8 @@ class ContractCreateView(APIView):
         {
             "gig": "uuid (required, must be active gig)",
             "price": "decimal (optional, uses gig price if not provided)",
-            "price_type": "charfield (optional, uses gig price_type if not provided)",
+            "price_type": "charfield (optional, uses gig price_type if
+            not provided)",
             "status": "string (optional, default: Propuesta)"
         }
 
@@ -312,7 +314,8 @@ class ContractDeleteView(APIView):
             Contract: Contract object if ownership verified
 
         Raises:
-            Contract.DoesNotExist: If contract doesn't exist or belongs to another user
+            Contract.DoesNotExist: If contract doesn't exist or belongs
+            to another user
         """
         contract = Contract.objects.get(id=contract_id)
 

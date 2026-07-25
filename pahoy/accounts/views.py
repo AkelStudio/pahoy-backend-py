@@ -69,7 +69,7 @@ class LoginView(APIView):
 
     Request body:
         {
-            "username": "string (required)",
+            "email": "string (required)",
             "password": "string (required)"
         }
 

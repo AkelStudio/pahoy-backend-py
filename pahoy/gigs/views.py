@@ -133,8 +133,10 @@ class GigCreateView(APIView):
         {
             "name": "string (required, max 255 chars)",
             "description": "string (required)",
-            "images_uris": ["string", ...],
+            "gig_front_img": "image",
+            "images_uris": ["img_uri", ...],
             "price": "decimal (required, positive)",
+            "price_type": "choice of Fijo, Horas",
             "is_active": "boolean (optional, default: true)",
             "tags": {}
         }
@@ -192,8 +194,10 @@ class GigUpdateView(APIView):
         {
             "name": "string (max 255 chars)",
             "description": "string",
-            "images_uris": ["string", ...],
-            "price": "decimal (positive)",
+            "gig_front_img": "image",
+            "images_uris": ["img_uri", ...],
+            "price": "decimal (required, positive)",
+            "price_type": "choice of Fijo, Horas",
             "is_active": "boolean",
             "tags": {}
         }

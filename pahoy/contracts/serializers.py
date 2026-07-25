@@ -28,7 +28,8 @@ class ContractCreateSerializer(serializers.ModelSerializer):
     """
     Serializer for creating contract objects.
 
-    Validates and creates new contract entries with gig price/price_type as defaults.
+    Validates and creates new contract entries with gig price/price_type
+    as defaults.
     """
 
     class Meta:
