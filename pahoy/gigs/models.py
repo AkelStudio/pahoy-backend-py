@@ -34,7 +34,16 @@ class Gig(models.Model):
         blank=True,
         null=True
         )
-    images_uris = models.JSONField(null=True, blank=True)
+    gig_secong_img = models.ImageField(
+        upload_to=document_path,
+        blank=True,
+        null=True
+        )
+    gig_third_img = models.ImageField(
+        upload_to=document_path,
+        blank=True,
+        null=True
+        )
     price = models.DecimalField(
         decimal_places=2,
         max_digits=10)
