@@ -2,6 +2,7 @@ from django.db import models
 from talents.models import TalentProfile
 import uuid
 import os
+from pahoy.validators import validate_image_dimensions
 
 # Create your models here.
 
@@ -31,16 +32,19 @@ class Gig(models.Model):
     description = models.TextField()
     gig_front_img = models.ImageField(
         upload_to=document_path,
+        validators=[validate_image_dimensions],
         blank=True,
         null=True
         )
     gig_secong_img = models.ImageField(
         upload_to=document_path,
+        validators=[validate_image_dimensions],
         blank=True,
         null=True
         )
     gig_third_img = models.ImageField(
         upload_to=document_path,
+        validators=[validate_image_dimensions],
         blank=True,
         null=True
         )

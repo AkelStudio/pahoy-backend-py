@@ -2,6 +2,7 @@ from django.contrib.gis.db import models
 from accounts.models import User
 import uuid
 import os
+from pahoy.validators import validate_image_dimensions
 
 # Create your models here.
 
@@ -40,7 +41,8 @@ class Profile(models.Model):
     bio = models.TextField(max_length=500, blank=True, null=True)
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     profile_pic = models.ImageField(
-        upload_to=document_path,  # TODO: Send to S3 and change for a link
+        upload_to=document_path,
+        validators=[validate_image_dimensions],
         blank=True,
         null=True
         )
