@@ -548,6 +548,54 @@ class ProfileInputValidationTest(TestCase):
         )
         self.assertTrue(serializer.is_valid())
 
+    def test_onboarding_completion_requires_identity_fields(self):
+        """Test onboarding cannot complete without required identity fields."""
+        serializer = ProfileUpdateSerializer(
+            instance=self.profile,
+            data={"onboarding_complete": True},
+            partial=True,
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertEqual(
+            set(serializer.errors),
+            {"first_name", "last_name", "birth_date", "document_id"},
+        )
+
+    def test_onboarding_completion_accepts_required_identity_fields(self):
+        """Test onboarding completes when all identity fields are supplied."""
+        serializer = ProfileUpdateSerializer(
+            instance=self.profile,
+            data={
+                "first_name": "John",
+                "last_name": "Doe",
+                "birth_date": "1990-01-01",
+                "document_id": "DOC-12345",
+                "onboarding_complete": True,
+            },
+            partial=True,
+        )
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
+    def test_completed_onboarding_rejects_clearing_identity_fields(self):
+        """Test completed profiles cannot clear required identity fields."""
+        self.profile.first_name = "John"
+        self.profile.last_name = "Doe"
+        self.profile.birth_date = date(1990, 1, 1)
+        self.profile.document_id = "DOC-12345"
+        self.profile.onboarding_complete = True
+        self.profile.save()
+
+        serializer = ProfileUpdateSerializer(
+            instance=self.profile,
+            data={"document_id": ""},
+            partial=True,
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("document_id", serializer.errors)
+
 
 class ProfileCRUDOperationsTest(TestCase):
     """
@@ -621,8 +669,10 @@ class ProfileCRUDOperationsTest(TestCase):
             {
                 "first_name": "Jane",
                 "last_name": "Smith",
+                "birth_date": "1990-01-01",
                 "bio": "Updated bio",
-                "document_id": "DOC-12345"
+                "document_id": "DOC-12345",
+                "onboarding_complete": True
             }
         )
         force_authenticate(request, user=self.user)
@@ -633,8 +683,10 @@ class ProfileCRUDOperationsTest(TestCase):
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.first_name, "Jane")
         self.assertEqual(self.profile.last_name, "Smith")
+        self.assertEqual(self.profile.birth_date, date(1990, 1, 1))
         self.assertEqual(self.profile.bio, "Updated bio")
         self.assertEqual(self.profile.document_id, "DOC-12345")
+        self.assertTrue(self.profile.onboarding_complete)
 
     def test_update_profile_partial(self):
         """Test partial profile update."""

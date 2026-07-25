@@ -48,9 +48,51 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
             "phone_number",
             "document_id",
             "profile_pic",
+            "onboarding_complete",
         )
         read_only_fields = ()
-    
+
+    _ONBOARDING_REQUIRED_FIELDS = (
+        "first_name",
+        "last_name",
+        "birth_date",
+        "document_id",
+    )
+
+    @staticmethod
+    def _is_filled(value):
+        if value is None:
+            return False
+        if isinstance(value, str):
+            return bool(value.strip())
+        return True
+
+    def validate(self, attrs):
+        """Require identity fields when onboarding is complete or completing."""
+        current_profile = self.instance
+        was_complete = bool(
+            getattr(current_profile, "onboarding_complete", False)
+        )
+        will_be_complete = attrs.get("onboarding_complete", was_complete)
+
+        if was_complete or will_be_complete:
+            missing_fields = []
+            for field in self._ONBOARDING_REQUIRED_FIELDS:
+                value = attrs.get(
+                    field,
+                    getattr(current_profile, field, None),
+                )
+                if not self._is_filled(value):
+                    missing_fields.append(field)
+
+            if missing_fields:
+                raise serializers.ValidationError({
+                    field: "This field is required to complete onboarding."
+                    for field in missing_fields
+                })
+
+        return attrs
+
     def validate_first_name(self, value):
         """
         Validate first_name field.

@@ -59,7 +59,8 @@ class ProfileUpdateView(APIView):
             "bio": "string (max 500 chars)",
             "phone_number": "string (max 15 chars)",
             "document_id": "string (max 25 chars)",
-            "profile_pic": "image file"
+            "profile_pic": "image file",
+            "onboarding_complete": "boolean; requires first_name, last_name, birth_date, and document_id"
         }
     
     PATCH /api/profile/update/
