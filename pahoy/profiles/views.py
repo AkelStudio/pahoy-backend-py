@@ -58,6 +58,7 @@ class ProfileUpdateView(APIView):
             "birth_date": "YYYY-MM-DD",
             "bio": "string (max 500 chars)",
             "phone_number": "string (max 15 chars)",
+            "document_id": "string (max 25 chars)",
             "profile_pic": "image file"
         }
     
@@ -94,7 +95,7 @@ class ProfileUpdateView(APIView):
         if serializer.is_valid():
             serializer.save()
             return Response(
-                ProfileUpdateSerializer(profile).data,
+                ProfileViewSerializer(profile).data,
                 status=status.HTTP_200_OK
             )
         

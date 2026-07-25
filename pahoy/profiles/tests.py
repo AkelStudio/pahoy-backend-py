@@ -595,7 +595,8 @@ class ProfileCRUDOperationsTest(TestCase):
         expected_fields = {
             "id", "user", "first_name", "last_name",
             "birth_date", "bio", "phone_number", "profile_pic",
-            "created_at", "updated_at", "kyc_verified", "kyc_verified_date"
+            "document_id", "created_at", "updated_at", "kyc_verified",
+            "kyc_verified_date", "onboarding_complete"
         }
         self.assertEqual(set(response.data.keys()), expected_fields)
 
@@ -620,7 +621,8 @@ class ProfileCRUDOperationsTest(TestCase):
             {
                 "first_name": "Jane",
                 "last_name": "Smith",
-                "bio": "Updated bio"
+                "bio": "Updated bio",
+                "document_id": "DOC-12345"
             }
         )
         force_authenticate(request, user=self.user)
@@ -632,6 +634,7 @@ class ProfileCRUDOperationsTest(TestCase):
         self.assertEqual(self.profile.first_name, "Jane")
         self.assertEqual(self.profile.last_name, "Smith")
         self.assertEqual(self.profile.bio, "Updated bio")
+        self.assertEqual(self.profile.document_id, "DOC-12345")
 
     def test_update_profile_partial(self):
         """Test partial profile update."""

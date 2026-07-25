@@ -40,6 +40,7 @@ class Profile(models.Model):
     birth_date = models.DateField(null=True, blank=True)
     bio = models.TextField(max_length=500, blank=True, null=True)
     phone_number = models.CharField(max_length=15, blank=True, null=True)
+    document_id = models.CharField(max_length=25, blank=True, null=True)
     profile_pic = models.ImageField(
         upload_to=document_path,
         validators=[validate_image_dimensions],
@@ -50,6 +51,7 @@ class Profile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     kyc_verified = models.BooleanField(default=False)
     kyc_verified_date = models.DateTimeField(blank=True, null=True)
+    onboarding_complete = models.BooleanField(default=False)
 
     def __str__(self):
 

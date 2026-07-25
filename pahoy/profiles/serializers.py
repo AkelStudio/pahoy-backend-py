@@ -19,11 +19,13 @@ class ProfileViewSerializer(serializers.ModelSerializer):
             "birth_date",
             "bio",
             "phone_number",
+            "document_id",
             "profile_pic",
             "created_at",
             "updated_at",
             "kyc_verified",
             "kyc_verified_date",
+            "onboarding_complete",
         )
         read_only_fields = fields
 
@@ -44,6 +46,7 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
             "birth_date",
             "bio",
             "phone_number",
+            "document_id",
             "profile_pic",
         )
         read_only_fields = ()
