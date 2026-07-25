@@ -13,7 +13,7 @@ class UserAdmin(BaseUserAdmin):
     """
     
     # Fields to display in the user list view
-    list_display = ("username", "email", "is_staff", "is_admin", "is_active", "created_at")
+    list_display = ("username", "email", "location", "is_staff", "is_admin", "is_active", "created_at")
     list_filter = ("is_staff", "is_admin", "is_active", "created_at")
     
     # Fields to search in the admin list view
@@ -25,7 +25,7 @@ class UserAdmin(BaseUserAdmin):
     # Fieldset organization for the user change form
     fieldsets = (
         (None, {"fields": ("username", "password")}),
-        ("Personal Info", {"fields": ("email",)}),
+        ("Personal Info", {"fields": ("email", "location")}),
         ("Permissions", {"fields": ("is_staff", "is_admin", "is_active", "is_anonymous")}),
         ("Timestamps", {"fields": ("created_at", "updated_at")}),
     )
@@ -34,7 +34,7 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = (
         (None, {
             "classes": ("wide",),
-            "fields": ("username", "email", "password1", "password2"),
+            "fields": ("username", "email", "location", "password1", "password2"),
         }),
     )
     
