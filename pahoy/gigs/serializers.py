@@ -17,7 +17,8 @@ class GigSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "gig_front_img",
-            "images_uris",
+            "gig_secong_img",
+            "gig_third_img",
             "price",
             "price_type",
             "is_active",
@@ -44,7 +45,8 @@ class GigListSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "gig_front_img",
-            "images_uris",
+            "gig_secong_img",
+            "gig_third_img",
             "price",
             "price_type",
             "is_active",
@@ -68,7 +70,8 @@ class GigCreateSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "gig_front_img",
-            "images_uris",
+            "gig_secong_img",
+            "gig_third_img",
             "price",
             "price_type",
             "is_active",
@@ -114,25 +117,6 @@ class GigCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Description cannot be empty")
         return value.strip()
     
-    def validate_images_uris(self, value):
-        """
-        Validate images_uris JSON field.
-        
-        Args:
-            value: List of image URLs
-            
-        Returns:
-            list: Validated list
-            
-        Raises:
-            ValidationError: If not a list
-        """
-        if not isinstance(value, list):
-            raise serializers.ValidationError(
-                "Images URIs must be a list of URLs"
-            )
-        return value
-    
     def validate_price(self, value):
         """
         Validate gig price.
@@ -166,7 +150,8 @@ class GigUpdateSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "gig_front_img",
-            "images_uris",
+            "gig_secong_img",
+            "gig_third_img",
             "price",
             "price_type",
             "is_active",
@@ -208,25 +193,6 @@ class GigUpdateSerializer(serializers.ModelSerializer):
         """
         if value is not None and len(value.strip()) == 0:
             raise serializers.ValidationError("Description cannot be empty")
-        return value
-    
-    def validate_images_uris(self, value):
-        """
-        Validate images_uris JSON field.
-        
-        Args:
-            value: List of image URLs
-            
-        Returns:
-            list: Validated list
-            
-        Raises:
-            ValidationError: If not a list
-        """
-        if value is not None and not isinstance(value, list):
-            raise serializers.ValidationError(
-                "Images URIs must be a list of URLs"
-            )
         return value
     
     def validate_price(self, value):
