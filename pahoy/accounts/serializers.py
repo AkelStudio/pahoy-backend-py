@@ -1,6 +1,6 @@
 from rest_framework import serializers
-from django.contrib.auth import authenticate
 
+from .authentication import authenticate_email
 from .models import User
 
 
@@ -139,8 +139,8 @@ class LoginSerializer(serializers.Serializer):
         if not email or not password:
             raise serializers.ValidationError("Email and password are required")
         
-        # Authenticate using Django's authentication system
-        user = authenticate(email=email, password=password)
+        # Authenticate using a case-insensitive email lookup.
+        user = authenticate_email(email, password)
         
         if user is None:
             raise serializers.ValidationError("Invalid credentials")

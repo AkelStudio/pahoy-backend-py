@@ -1249,3 +1249,42 @@ class TokenObtainViewTest(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(response.json(), {"detail": "Invalid credentials"})
+
+
+class CaseInsensitiveEmailAuthenticationTest(TestCase):
+    """Verify both public login endpoints accept mixed-case email input."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.password = "SecurePass123"
+        self.user = User.objects.create_user(
+            username="caseuser",
+            email="caseuser@example.com",
+            password=self.password,
+        )
+
+    def test_session_login_accepts_mixed_case_email(self):
+        response = self.client.post(
+            "/api/auth/login/",
+            {
+                "email": "CASEUSER@EXAMPLE.COM",
+                "password": self.password,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()["user"]["id"], str(self.user.id))
+
+    def test_token_obtain_accepts_mixed_case_email(self):
+        response = self.client.post(
+            "/api/auth/token/obtain/",
+            {
+                "email": "CASEUSER@EXAMPLE.COM",
+                "password": self.password,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()["user"]["id"], str(self.user.id))

@@ -9,6 +9,7 @@ from rest_framework.authtoken.models import Token
 
 from django.contrib.gis.geos import Point
 
+from .authentication import authenticate_email
 from .serializers import (
     RegisterSerializer,
     LoginSerializer,
@@ -370,7 +371,6 @@ class TokenObtainView(APIView):
             Response: 400 Bad Request with errors on validation failure
             Response: 401 Unauthorized if credentials invalid
         """
-        from django.contrib.auth import authenticate
         from .serializers import TokenObtainSerializer
 
         serializer = TokenObtainSerializer(data=request.data)
@@ -380,7 +380,7 @@ class TokenObtainView(APIView):
         email = serializer.validated_data["email"]
         password = serializer.validated_data["password"]
 
-        user = authenticate(email=email, password=password)
+        user = authenticate_email(email, password)
         if user is None:
             return Response(
                 {"detail": "Invalid credentials"},
