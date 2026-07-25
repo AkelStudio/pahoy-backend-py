@@ -350,7 +350,7 @@ class TokenObtainView(APIView):
 
     Request body:
         {
-            "username": "string (required)",
+            "email": "string (required, valid email)",
             "password": "string (required)"
         }
 
@@ -363,7 +363,7 @@ class TokenObtainView(APIView):
         Handle token obtain request.
 
         Args:
-            request: DRF Request object with username and password
+            request: DRF Request object with email and password
 
         Returns:
             Response: 200 OK with token and user details on success
@@ -377,10 +377,10 @@ class TokenObtainView(APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        username = serializer.validated_data["username"]
+        email = serializer.validated_data["email"]
         password = serializer.validated_data["password"]
 
-        user = authenticate(username=username, password=password)
+        user = authenticate(email=email, password=password)
         if user is None:
             return Response(
                 {"detail": "Invalid credentials"},

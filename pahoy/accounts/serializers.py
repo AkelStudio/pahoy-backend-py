@@ -406,10 +406,10 @@ class TokenObtainSerializer(serializers.Serializer):
     """
     Serializer for token obtain requests.
     
-    Validates username and password for token generation.
+    Validates email and password for token generation.
     """
     
-    username = serializers.CharField(required=True)
+    email = serializers.EmailField(required=True)
     password = serializers.CharField(required=True, write_only=True)
     
     def validate(self, attrs):
@@ -417,7 +417,7 @@ class TokenObtainSerializer(serializers.Serializer):
         Validate login credentials for token generation.
         
         Args:
-            attrs: Dictionary with username and password
+            attrs: Dictionary with email and password
             
         Returns:
             dict: Validated attributes
@@ -425,11 +425,11 @@ class TokenObtainSerializer(serializers.Serializer):
         Raises:
             ValidationError: If credentials are invalid
         """
-        username = attrs.get("username")
+        email = attrs.get("email")
         password = attrs.get("password")
         
-        if not username or not password:
-            raise serializers.ValidationError("Username and password are required")
+        if not email or not password:
+            raise serializers.ValidationError("Email and password are required")
         
         return attrs
 

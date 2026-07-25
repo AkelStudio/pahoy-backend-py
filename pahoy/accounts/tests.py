@@ -5,7 +5,7 @@ from rest_framework.test import APIClient
 from rest_framework import status
 
 from .models import User
-from .serializers import RegisterSerializer, LoginSerializer
+from .serializers import RegisterSerializer, LoginSerializer, TokenObtainSerializer
 
 
 class RegisterSerializerTest(TestCase):
@@ -1145,3 +1145,107 @@ class LoginErrorTest(TestCase):
         self.assertIn("non_field_errors", response_data)
         error_msg = str(response_data["non_field_errors"])
         self.assertIn("Invalid credentials", error_msg)
+
+
+class TokenObtainViewTest(TestCase):
+    """Tests for email-based token authentication."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.password = "SecurePass123"
+        self.user = User.objects.create_user(
+            username="testuser",
+            email="test@example.com",
+            password=self.password,
+        )
+
+    def test_serializer_requires_email(self):
+        serializer = TokenObtainSerializer(
+            data={"username": self.user.email, "password": self.password}
+        )
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("email", serializer.errors)
+
+    def test_successful_token_obtain_uses_email(self):
+        response = self.client.post(
+            "/api/auth/token/obtain/",
+            {"email": self.user.email, "password": self.password},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response_data = response.json()
+        self.assertIn("token", response_data)
+        self.assertEqual(response_data["user"]["email"], self.user.email)
+        self.assertNotIn("password", response_data)
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Token {response_data['token']}"
+        )
+        protected_response = self.client.get("/api/auth/user/")
+        self.assertEqual(protected_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(protected_response.json()["id"], str(self.user.id))
+
+    def test_username_request_is_rejected(self):
+        response = self.client.post(
+            "/api/auth/token/obtain/",
+            {"username": self.user.email, "password": self.password},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", response.json())
+
+    def test_missing_email_returns_400(self):
+        response = self.client.post(
+            "/api/auth/token/obtain/",
+            {"password": self.password},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", response.json())
+
+    def test_invalid_email_format_returns_400(self):
+        response = self.client.post(
+            "/api/auth/token/obtain/",
+            {"email": "not-an-email", "password": self.password},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", response.json())
+
+    def test_missing_password_returns_400(self):
+        response = self.client.post(
+            "/api/auth/token/obtain/",
+            {"email": self.user.email},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("password", response.json())
+
+    def test_invalid_credentials_return_401(self):
+        response = self.client.post(
+            "/api/auth/token/obtain/",
+            {"email": self.user.email, "password": "WrongPassword123"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.json(), {"detail": "Invalid credentials"})
+
+    def test_inactive_user_returns_401(self):
+        self.user.is_active = False
+        self.user.save(update_fields=["is_active"])
+
+        response = self.client.post(
+            "/api/auth/token/obtain/",
+            {"email": self.user.email, "password": self.password},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.json(), {"detail": "Invalid credentials"})

@@ -67,7 +67,7 @@ Protected endpoints accept either session or token authentication.
 
 ### Token authentication
 
-1. `POST /api/auth/token/obtain/` with username and password.
+1. `POST /api/auth/token/obtain/` with email and password.
 2. Send `Authorization: Token <token>` with protected requests.
 3. `POST /api/auth/token/refresh/` with the current token to rotate it.
 4. `POST /api/auth/token/logout/` with the token in the JSON body to delete it.
