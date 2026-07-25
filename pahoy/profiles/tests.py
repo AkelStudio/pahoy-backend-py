@@ -521,7 +521,11 @@ class ProfileInputValidationTest(TestCase):
             instance=self.profile,
             data={
                 "id": "12345",
-                "created_at": "2024-01-01T00:00:00Z"
+                "created_at": "2024-01-01T00:00:00Z",
+                "first_name": "John",
+                "last_name": "Doe",
+                "birth_date": "1990-01-01",
+                "document_id": "DOC-12345",
             },
             partial=True
         )
@@ -530,23 +534,36 @@ class ProfileInputValidationTest(TestCase):
         self.assertNotIn("id", serializer.validated_data)
         self.assertNotIn("created_at", serializer.validated_data)
 
-    def test_serializer_allows_partial_updates(self):
-        """Test serializer allows partial updates."""
+    def test_incomplete_onboarding_requires_all_identity_fields(self):
+        """Test the first update requires all identity fields."""
         serializer = ProfileUpdateSerializer(
             instance=self.profile,
             data={"first_name": "John"},
             partial=True
         )
-        self.assertTrue(serializer.is_valid())
 
-    def test_serializer_empty_update_allowed(self):
-        """Test serializer allows empty update."""
+        self.assertFalse(serializer.is_valid())
+        self.assertEqual(
+            set(serializer.errors),
+            {"last_name", "birth_date", "document_id"},
+        )
+
+    def test_completed_onboarding_allows_partial_updates(self):
+        """Test completed profiles allow optional partial updates."""
+        self.profile.first_name = "John"
+        self.profile.last_name = "Doe"
+        self.profile.birth_date = date(1990, 1, 1)
+        self.profile.document_id = "DOC-12345"
+        self.profile.onboarding_complete = True
+        self.profile.save()
+
         serializer = ProfileUpdateSerializer(
             instance=self.profile,
-            data={},
+            data={"bio": "Updated bio"},
             partial=True
         )
-        self.assertTrue(serializer.is_valid())
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
 
     def test_onboarding_completion_requires_identity_fields(self):
         """Test onboarding cannot complete without required identity fields."""
@@ -671,8 +688,7 @@ class ProfileCRUDOperationsTest(TestCase):
                 "last_name": "Smith",
                 "birth_date": "1990-01-01",
                 "bio": "Updated bio",
-                "document_id": "DOC-12345",
-                "onboarding_complete": True
+                "document_id": "DOC-12345"
             }
         )
         force_authenticate(request, user=self.user)
@@ -689,7 +705,12 @@ class ProfileCRUDOperationsTest(TestCase):
         self.assertTrue(self.profile.onboarding_complete)
 
     def test_update_profile_partial(self):
-        """Test partial profile update."""
+        """Test partial profile update after onboarding is complete."""
+        self.profile.birth_date = date(1990, 1, 1)
+        self.profile.document_id = "DOC-12345"
+        self.profile.onboarding_complete = True
+        self.profile.save()
+
         request = self.factory.patch(
             "/api/profile/update/",
             {"first_name": "Partial"}

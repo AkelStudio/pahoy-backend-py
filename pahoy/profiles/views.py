@@ -58,9 +58,9 @@ class ProfileUpdateView(APIView):
             "birth_date": "YYYY-MM-DD",
             "bio": "string (max 500 chars)",
             "phone_number": "string (max 15 chars)",
-            "document_id": "string (max 25 chars)",
+            "document_id": "string (max 25 chars; required on first update)",
             "profile_pic": "image file",
-            "onboarding_complete": "boolean; requires first_name, last_name, birth_date, and document_id"
+            "onboarding_complete": "boolean; set automatically after required first update"
         }
     
     PATCH /api/profile/update/

@@ -68,29 +68,37 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         return True
 
     def validate(self, attrs):
-        """Require identity fields when onboarding is complete or completing."""
+        """Validate onboarding fields and preserve completion state."""
         current_profile = self.instance
-        was_complete = bool(
+        onboarding_complete = bool(
             getattr(current_profile, "onboarding_complete", False)
         )
-        will_be_complete = attrs.get("onboarding_complete", was_complete)
 
-        if was_complete or will_be_complete:
-            missing_fields = []
-            for field in self._ONBOARDING_REQUIRED_FIELDS:
-                value = attrs.get(
-                    field,
-                    getattr(current_profile, field, None),
-                )
-                if not self._is_filled(value):
-                    missing_fields.append(field)
-
+        if not onboarding_complete:
+            missing_fields = [
+                field
+                for field in self._ONBOARDING_REQUIRED_FIELDS
+                if field not in attrs or not self._is_filled(attrs[field])
+            ]
             if missing_fields:
                 raise serializers.ValidationError({
-                    field: "This field is required to complete onboarding."
+                    field: "This field is required for the first profile update."
                     for field in missing_fields
                 })
+        else:
+            blank_fields = [
+                field
+                for field in self._ONBOARDING_REQUIRED_FIELDS
+                if field in attrs and not self._is_filled(attrs[field])
+            ]
+            if blank_fields:
+                raise serializers.ValidationError({
+                    field: "This field cannot be blank after onboarding is complete."
+                    for field in blank_fields
+                })
 
+        # Completion is derived from the first valid update and cannot regress.
+        attrs["onboarding_complete"] = True
         return attrs
 
     def validate_first_name(self, value):
