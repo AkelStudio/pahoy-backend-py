@@ -9,7 +9,7 @@ import os
 def document_path(instance, filename):
     ext = filename.split('.')[-1]
     filename = f"{uuid.uuid4()}.{ext}"
-    return os.path.join(f'{instance.user.id}/', filename)
+    return os.path.join(f'{instance.profile.user.id}/', filename)
 
 
 class Gig(models.Model):
