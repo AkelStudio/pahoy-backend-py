@@ -5,7 +5,7 @@ from django.core.files.images import get_image_dimensions
 def validate_image_dimensions(image):
     # Minimum and Maximum limits (in pixels)
     min_width, min_height = 400, 400
-    max_width, max_height = 2000, 2000
+    max_width, max_height = 400, 400
 
     width, height = get_image_dimensions(image)
 
