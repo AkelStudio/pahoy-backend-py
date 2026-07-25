@@ -426,14 +426,14 @@ class LoginSerializerTest(TestCase):
             password=self.valid_password
         )
 
-    def test_invalid_username(self):
+    def test_invalid_email(self):
         """
-        Test that invalid username raises validation error.
+        Test that invalid email raises validation error.
         
         Validates: Requirements 5.2, 8.5
         """
         invalid_data = {
-            "username": "wronguser",
+            "email": "wrong@example.com",
             "password": self.valid_password
         }
         
@@ -454,7 +454,7 @@ class LoginSerializerTest(TestCase):
         Validates: Requirements 5.2, 8.5
         """
         invalid_data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": "WrongPassword123"
         }
         
@@ -475,7 +475,7 @@ class LoginSerializerTest(TestCase):
         Validates: Requirements 5.2, 8.5
         """
         invalid_data = {
-            "username": "nonexistentuser",
+            "email": "nonexistent@example.com",
             "password": "SomePassword123"
         }
         
@@ -504,7 +504,7 @@ class LoginSerializerTest(TestCase):
         inactive_user.save()
         
         inactive_data = {
-            "username": inactive_user.username,
+            "email": inactive_user.email,
             "password": self.valid_password
         }
         
@@ -518,14 +518,14 @@ class LoginSerializerTest(TestCase):
         error_msg = str(error_detail[0]) if isinstance(error_detail, list) else str(error_detail)
         self.assertEqual(error_msg, "Invalid credentials")
 
-    def test_empty_username(self):
+    def test_empty_email(self):
         """
-        Test that empty username raises validation error.
+        Test that empty email raises validation error.
         
         Validates: Requirements 5.2, 8.5
         """
         invalid_data = {
-            "username": "",
+            "email": "",
             "password": self.valid_password
         }
         
@@ -534,7 +534,7 @@ class LoginSerializerTest(TestCase):
         with self.assertRaises(serializers.ValidationError) as context:
             serializer.is_valid(raise_exception=True)
         
-        self.assertIn("username", context.exception.detail)
+        self.assertIn("email", context.exception.detail)
 
     def test_empty_password(self):
         """
@@ -543,7 +543,7 @@ class LoginSerializerTest(TestCase):
         Validates: Requirements 5.2, 8.5
         """
         invalid_data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": ""
         }
         
@@ -554,9 +554,9 @@ class LoginSerializerTest(TestCase):
         
         self.assertIn("password", context.exception.detail)
 
-    def test_missing_username(self):
+    def test_missing_email(self):
         """
-        Test that missing username raises validation error.
+        Test that missing email raises validation error.
         
         Validates: Requirements 5.2, 8.5
         """
@@ -569,7 +569,7 @@ class LoginSerializerTest(TestCase):
         with self.assertRaises(serializers.ValidationError) as context:
             serializer.is_valid(raise_exception=True)
         
-        self.assertIn("username", context.exception.detail)
+        self.assertIn("email", context.exception.detail)
 
     def test_missing_password(self):
         """
@@ -578,7 +578,7 @@ class LoginSerializerTest(TestCase):
         Validates: Requirements 5.2, 8.5
         """
         invalid_data = {
-            "username": self.valid_user.username
+            "email": self.valid_user.email
         }
         
         serializer = LoginSerializer(data=invalid_data)
@@ -595,7 +595,7 @@ class LoginSerializerTest(TestCase):
         Validates: Requirements 5.1, 5.4
         """
         valid_data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": self.valid_password
         }
         
@@ -631,7 +631,7 @@ class LoginViewTest(TestCase):
         session_count_before = Session.objects.count()
         
         login_data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": self.valid_password
         }
         response = self.client.post("/api/auth/login/", login_data, format="json")
@@ -648,7 +648,7 @@ class LoginViewTest(TestCase):
         Validates: Requirements 5.1, 5.4, 5.5
         """
         login_data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": self.valid_password
         }
         response = self.client.post("/api/auth/login/", login_data, format="json")
@@ -665,18 +665,20 @@ class LoginViewTest(TestCase):
         Validates: Requirements 5.1, 5.4
         """
         login_data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": self.valid_password
         }
         response = self.client.post("/api/auth/login/", login_data, format="json")
         
         response_data = response.json()
-        self.assertEqual(response_data["id"], str(self.valid_user.id))
-        self.assertEqual(response_data["username"], self.valid_user.username)
-        self.assertEqual(response_data["email"], self.valid_user.email)
-        self.assertEqual(response_data["is_staff"], self.valid_user.is_staff)
-        self.assertEqual(response_data["is_active"], self.valid_user.is_active)
-        self.assertIn("created_at", response_data)
+        user_data = response_data["user"]
+        self.assertEqual(user_data["id"], str(self.valid_user.id))
+        self.assertEqual(user_data["username"], self.valid_user.username)
+        self.assertEqual(user_data["email"], self.valid_user.email)
+        self.assertEqual(user_data["is_staff"], self.valid_user.is_staff)
+        self.assertEqual(user_data["is_active"], self.valid_user.is_active)
+        self.assertIn("created_at", user_data)
+        self.assertIn("token", response_data)
 
     def test_successful_login_returns_200_ok(self):
         """
@@ -685,7 +687,7 @@ class LoginViewTest(TestCase):
         Validates: Requirements 5.1, 5.4
         """
         login_data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": self.valid_password
         }
         response = self.client.post("/api/auth/login/", login_data, format="json")
@@ -699,7 +701,7 @@ class LoginViewTest(TestCase):
         Validates: Requirements 5.5, 9.1
         """
         login_data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": self.valid_password
         }
         response = self.client.post("/api/auth/login/", login_data, format="json")
@@ -732,7 +734,7 @@ class LoginViewTest(TestCase):
             )
             
             login_data = {
-                "username": user_data["username"],
+                "email": user_data["email"],
                 "password": user_data["password"]
             }
             
@@ -741,7 +743,7 @@ class LoginViewTest(TestCase):
             self.assertEqual(
                 response.status_code, 
                 status.HTTP_200_OK,
-                f"Failed for username={user_data['username']}"
+                f"Failed for email={user_data['email']}"
             )
             
             self.assertTrue(
@@ -975,10 +977,10 @@ class LoginErrorTest(TestCase):
             password=self.valid_password
         )
 
-    def test_wrong_username_returns_401(self):
-        """Test that wrong username returns 401 Unauthorized."""
+    def test_wrong_email_returns_401(self):
+        """Test that wrong email returns 401 Unauthorized."""
         data = {
-            "username": "wronguser",
+            "email": "wrong@example.com",
             "password": self.valid_password
         }
         
@@ -993,7 +995,7 @@ class LoginErrorTest(TestCase):
     def test_wrong_password_returns_401(self):
         """Test that wrong password returns 401 Unauthorized."""
         data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": "WrongPassword123"
         }
         
@@ -1006,7 +1008,7 @@ class LoginErrorTest(TestCase):
     def test_non_existent_user_returns_401(self):
         """Test that non-existent user returns 401 Unauthorized."""
         data = {
-            "username": "nonexistentuser",
+            "email": "nonexistent@example.com",
             "password": "SomePassword123"
         }
         
@@ -1027,7 +1029,7 @@ class LoginErrorTest(TestCase):
         inactive_user.save()
         
         data = {
-            "username": inactive_user.username,
+            "email": inactive_user.email,
             "password": self.valid_password
         }
         
@@ -1037,10 +1039,10 @@ class LoginErrorTest(TestCase):
         response_data = response.json()
         self.assertIn("non_field_errors", response_data)
 
-    def test_empty_username_returns_401(self):
-        """Test that empty username returns 401 Unauthorized."""
+    def test_empty_email_returns_401(self):
+        """Test that empty email returns 401 Unauthorized."""
         data = {
-            "username": "",
+            "email": "",
             "password": self.valid_password
         }
         
@@ -1048,12 +1050,12 @@ class LoginErrorTest(TestCase):
         
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         response_data = response.json()
-        self.assertIn("username", response_data)
+        self.assertIn("email", response_data)
 
     def test_empty_password_returns_401(self):
         """Test that empty password returns 401 Unauthorized."""
         data = {
-            "username": self.valid_user.username,
+            "email": self.valid_user.email,
             "password": ""
         }
         
@@ -1063,8 +1065,8 @@ class LoginErrorTest(TestCase):
         response_data = response.json()
         self.assertIn("password", response_data)
 
-    def test_missing_username_returns_401(self):
-        """Test that missing username returns 401 Unauthorized."""
+    def test_missing_email_returns_401(self):
+        """Test that missing email returns 401 Unauthorized."""
         data = {
             "password": self.valid_password
         }
@@ -1073,12 +1075,12 @@ class LoginErrorTest(TestCase):
         
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         response_data = response.json()
-        self.assertIn("username", response_data)
+        self.assertIn("email", response_data)
 
     def test_missing_password_returns_401(self):
         """Test that missing password returns 401 Unauthorized."""
         data = {
-            "username": self.valid_user.username
+            "email": self.valid_user.email
         }
         
         response = self.client.post("/api/auth/login/", data, format="json")
@@ -1113,7 +1115,7 @@ class LoginErrorTest(TestCase):
     def test_error_messages_are_generic_login(self):
         """Test that login error messages are generic."""
         data = {
-            "username": "nonexistentuser12345",
+            "email": "nonexistent12345@example.com",
             "password": "SomePassword123"
         }
         
@@ -1129,10 +1131,10 @@ class LoginErrorTest(TestCase):
         )
         self.assertNotIn("does not exist", non_field_errors.lower())
 
-    def test_both_invalid_username_and_password_returns_generic_error(self):
-        """Test that invalid username AND password returns generic error."""
+    def test_both_invalid_email_and_password_returns_generic_error(self):
+        """Test that invalid email AND password return generic error."""
         data = {
-            "username": "wronguser",
+            "email": "wrong@example.com",
             "password": "wrongpassword"
         }
         
