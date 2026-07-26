@@ -1,28 +1,58 @@
+from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from pahoy.pagination import PaginatedAPIView
 from rest_framework import status, permissions
 from .models import Message, ChatRoom
-from .serializers import MessageSerializer, ChatRoomSerializer
-from profiles.models import Profile
+from .serializers import (
+    ChatRoomCreateSerializer,
+    ChatRoomSerializer,
+    MessageCreateSerializer,
+    MessageSerializer,
+)
+
+
+class ChatRoomCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChatRoomCreateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        gig = serializer.validated_data['gig']
+        room = ChatRoom.objects.create(
+            name=serializer.validated_data.get('name', ''),
+            client_user=request.user,
+            gig=gig,
+        )
+        room.participants.add(request.user, gig.talent.profile.user)
+
+        response_serializer = ChatRoomSerializer(
+            ChatRoom.objects.select_related(
+                'client_user',
+                'gig',
+            ).prefetch_related('participants').get(pk=room.pk)
+        )
+        return Response(
+            response_serializer.data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ChatRoomListView(PaginatedAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        # Get the authenticated user's profile
-        try:
-            profile = Profile.objects.get(user=request.user)
-        except Profile.DoesNotExist:
-            return Response(
-                {'detail': 'Profile not found for this user'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        # Get all chat rooms where the user is a participant
+        # Get all chat rooms where the authenticated user is a participant
         rooms = ChatRoom.objects.filter(
-            participants=profile
+            participants=request.user
+        ).select_related(
+            'client_user',
+            'gig',
         ).prefetch_related('participants').order_by('-created_at', 'id')
 
         page = self.paginate_queryset(rooms)
@@ -30,30 +60,35 @@ class ChatRoomListView(PaginatedAPIView):
         return self.get_paginated_response(serializer.data)
 
 
-class MessageSyncView(APIView):
+class MessageSyncView(PaginatedAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, room_id):
-        # Retrieve messages newer than the last message ID the client has
-        last_message_id = request.query_params.get('after_id', 0)
-        messages = Message.objects.filter(
-            room_id=room_id,
-            id__gt=last_message_id
-        ).order_by('timestamp')
+    def _get_member_room(self, request, room_id):
+        return get_object_or_404(
+            ChatRoom.objects.filter(participants=request.user),
+            id=room_id,
+        )
 
-        serializer = MessageSerializer(messages, many=True)
-        return Response(serializer.data)
+    def get(self, request, room_id):
+        room = self._get_member_room(request, room_id)
+        messages = Message.objects.filter(
+            room=room,
+        ).select_related('sender').order_by('-timestamp', '-id')
+
+        page = self.paginate_queryset(messages)
+        serializer = MessageSerializer(page, many=True)
+        return self.get_paginated_response(serializer.data)
 
     def post(self, request, room_id):
-        try:
-            profile = Profile.objects.get(user=request.user)
-        except Profile.DoesNotExist:
-            return Response(
-                {'detail': 'Profile not found for this user'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-        serializer = MessageSerializer(data=request.data)
+        room = self._get_member_room(request, room_id)
+        serializer = MessageCreateSerializer(
+            data=request.data,
+            context={'room': room},
+        )
         if serializer.is_valid():
-            serializer.save(sender=profile, room_id=room_id)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            message = serializer.save(sender=request.user, room=room)
+            return Response(
+                MessageSerializer(message).data,
+                status=status.HTTP_201_CREATED,
+            )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

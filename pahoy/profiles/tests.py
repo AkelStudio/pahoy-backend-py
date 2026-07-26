@@ -1,12 +1,13 @@
 from datetime import date, timedelta
 from django.contrib.auth import get_user_model
 from django.test import TestCase
-from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIRequestFactory, force_authenticate
 from rest_framework import status
 
+from chat.models import ChatRoom, Message
+
 from .models import Profile
-from .serializers import ProfileViewSerializer, ProfileUpdateSerializer
+from .serializers import ProfileUpdateSerializer
 from .views import ProfileView, ProfileUpdateView
 
 # Create your tests here.
@@ -335,6 +336,51 @@ class ProfileSignalTest(TestCase):
         self.assertTrue(hasattr(profile.profile_pic, 'name'))
         self.assertFalse(profile.kyc_verified)
 
+    def test_user_delete_reassigns_messages_to_anonymous_user(self):
+        """Test messages use the deleted user's profile anonymous user."""
+        user = User.objects.create_user(
+            username="message-owner",
+            email="message-owner@example.com",
+            password="password123",
+        )
+        other_user = User.objects.create_user(
+            username="other-message-owner",
+            email="other-message-owner@example.com",
+            password="password123",
+        )
+        room = ChatRoom.objects.create(name="Deletion test room")
+        messages = [
+            Message.objects.create(
+                room=room,
+                sender=user,
+                content="Message one",
+            ),
+            Message.objects.create(
+                room=room,
+                sender=user,
+                content="Message two",
+            ),
+        ]
+        other_message = Message.objects.create(
+            room=room,
+            sender=other_user,
+            content="Message from another user",
+        )
+        profile = user.profile
+        deleted_user_id = user.id
+
+        user.delete()
+
+        profile.refresh_from_db()
+        anonymous_user = profile.user
+        self.assertTrue(anonymous_user.is_anonymous)
+        self.assertNotEqual(anonymous_user.id, deleted_user_id)
+        for message in messages:
+            message.refresh_from_db()
+            self.assertEqual(message.sender_id, anonymous_user.id)
+        other_message.refresh_from_db()
+        self.assertEqual(other_message.sender_id, other_user.id)
+
     def test_anonymous_user_profile_deleted(self):
         """Test Profile is deleted when anonymous User is deleted."""
         user = User.objects.create_anonymous_user(password="password123")
@@ -511,7 +557,10 @@ class ProfileInputValidationTest(TestCase):
         )
         self.assertFalse(serializer.is_valid())
         self.assertIn("birth_date", serializer.errors)
-        self.assertIn("Birth date cannot be in the future", serializer.errors["birth_date"])
+        self.assertIn(
+            "Birth date cannot be in the future",
+            serializer.errors["birth_date"],
+        )
 
     # === Serializer Behavior Tests ===
 

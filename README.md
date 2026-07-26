@@ -6,7 +6,7 @@ PaHoy is a Django REST API for a location-aware freelancing platform. Clients di
 
 ## Current implementation
 
-The backend currently exposes **40 paths and 41 API operations** across eight API groups:
+The backend currently exposes **41 paths and 42 API operations** across eight API groups:
 
 | Group | Prefix | Operations | State |
 |---|---|---:|---|
@@ -17,7 +17,7 @@ The backend currently exposes **40 paths and 41 API operations** across eight AP
 | Contracts | `/api/contracts/` | 6 | Implemented |
 | Reviews | `/api/reviews/` | 4 | Implemented with creation route disabled |
 | Talents | `/api/talents/` | 1 | Implemented search |
-| Chat | `/api/chat/` | 3 | REST message sync implemented |
+| Chat | `/api/chat/` | 4 | Room creation and REST message sync implemented |
 
 Models also exist for Blog, KYC, and other planned domains, but those apps do not currently expose public API routes.
 
@@ -159,11 +159,12 @@ Contract statuses are `Propuesta`, `Activo`, `Concluido`, `Confirmado`, `Disputa
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/rooms/` | List rooms containing the authenticated Profile |
-| GET | `/rooms/<uuid:room_id>/messages/` | Retrieve messages, optionally using `after_id` |
-| POST | `/rooms/<uuid:room_id>/messages/` | Send a message with optional attachment |
+| GET | `/rooms/` | List rooms containing the authenticated User |
+| POST | `/rooms/create/` | Create a room for a Gig; the requester becomes `client_user` and a participant |
+| GET | `/rooms/<uuid:room_id>/messages/?page=<number>` | Retrieve paginated messages, newest first; use `next`/`previous` for history |
+| POST | `/rooms/<uuid:room_id>/messages/` | Send a message with optional attachment and Contract association |
 
-The current chat implementation is REST-based message synchronization. WebSocket integration is not active, the old consumer is not present, and no public endpoint creates ChatRooms. ChatRoom records must therefore already exist through another trusted workflow.
+The current chat implementation is REST-based room and message synchronization. WebSocket integration is not active and the old consumer is not present. Authenticated users can create a ChatRoom for a Gig; the requester is stored in `client_user` and added to `participants` together with the Gig owner's User. Message retrieval is page-number paginated with a default page size of 20, ordered newest first, and restricted to room participants. Message creation derives the room and sender server-side, accepts optional attachments and Contracts, and rejects Contracts that do not belong to the room's Gig. Message senders are linked directly to User records, and each Message may optionally reference a Contract; deleting that Contract sets the message relation to null. Deleting a User anonymizes the related Profile and reassigns that user's Messages to the same anonymous replacement User.
 
 ## Geolocation behavior
 
@@ -196,8 +197,8 @@ gigs = Gig.objects.filter(
 | `Gig` | Talent offering with price, images/tags, and active state |
 | `Contract` | Gig proposal and lifecycle record |
 | `ContractCrossReview` | Client/Talent review fields for a contract |
-| `ChatRoom` | Profile participants and optional contract association |
-| `Message` | Room message, sender, content, and optional attachment |
+| `ChatRoom` | User participants, creator user, and optional Gig association |
+| `Message` | Room message, User sender, optional Contract, content, and optional attachment |
 | `Kyc` | KYC document storage model; no public route yet |
 | `Category`, `Post` | Blog models; no public route yet |
 
@@ -281,7 +282,7 @@ pahoy-backend/
 - Add public Blog, Knowledge, and Support APIs.
 - Implement Billing and Payment domains.
 - Enable WebSocket chat after authentication and room-membership rules are defined.
-- Add a trusted ChatRoom creation workflow; the previous contract chat-room signal is disabled.
+- Validate that an optional Message Contract belongs to the room's Gig and enforce production rate limits for message creation.
 - Re-enable and validate the review creation route after the contract/review lifecycle is finalized.
 - Harden ownership checks on contract update/accept and room message access before production use.
 

@@ -1,15 +1,16 @@
 import uuid
 from django.db import models
 from django.core.validators import MinLengthValidator, MaxLengthValidator
+from accounts.models import User
 from contracts.models import Contract
-from profiles.models import Profile
+from gigs.models import Gig
 import os
 
 
 def document_path(instance, filename):
     ext = filename.split('.')[-1]
     filename = f"{uuid.uuid4()}.{ext}"
-    return os.path.join(f'{instance.user.id}/chats/', filename)
+    return os.path.join(f'{instance.sender.id}/chats/', filename)
 
 
 class ChatRoom(models.Model):
@@ -20,23 +21,31 @@ class ChatRoom(models.Model):
         )
     name = models.CharField(max_length=255, blank=True)
     participants = models.ManyToManyField(
-        Profile,
+        User,
         related_name="chat_rooms"
         )
-    contract = models.ForeignKey(
-        Contract,
-        on_delete=models.CASCADE,
-        related_name='chat_room',
+    client_user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        related_name='created_chat_rooms',
         null=True,
         blank=True,
-        help_text="Associated contract (required for gig-based rooms)",
+        help_text="User who created the chat room",
+    )
+    gig = models.ForeignKey(
+        Gig,
+        on_delete=models.CASCADE,
+        related_name='chat_rooms',
+        null=True,
+        blank=True,
+        help_text="Associated gig (required for gig-based rooms)",
     )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         indexes = [
-            models.Index(fields=['contract']),
+            models.Index(fields=['gig']),
             models.Index(fields=['is_active']),
         ]
 
@@ -53,8 +62,16 @@ class Message(models.Model):
         related_name="messages",
         help_text="Chat room this message belongs to"
     )
+    contract = models.ForeignKey(
+        Contract,
+        on_delete=models.SET_NULL,
+        related_name="messages",
+        null=True,
+        blank=True,
+        help_text="Optional contract associated with this message",
+    )
     sender = models.ForeignKey(
-        Profile,
+        User,
         on_delete=models.DO_NOTHING,
         help_text="User who sent the message"
     )
@@ -67,7 +84,10 @@ class Message(models.Model):
     content = models.TextField(
         validators=[
             MinLengthValidator(1, "Message content cannot be empty"),
-            MaxLengthValidator(10000, "Message content cannot exceed 10,000 characters")
+            MaxLengthValidator(
+                10000,
+                "Message content cannot exceed 10,000 characters",
+            ),
         ],
         help_text="Message content (1-10,000 characters)"
     )

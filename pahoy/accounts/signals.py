@@ -1,5 +1,5 @@
 from django.dispatch import receiver
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import pre_delete, post_save
 from profiles.models import Profile
 from .models import User
 
@@ -13,18 +13,23 @@ def create_profile_for_user(sender, instance, created, **kwargs):
         profile.save()
 
 
-@receiver(post_delete, sender=User)
+@receiver(pre_delete, sender=User)
 def clean_sensitive_data(sender, instance, **kwargs):
 
+    # Qué hacer con los mensajes al eliminar el usuario anónimo
+
     if instance.is_anonymous:
-        try:
-            Profile.objects.get(user=instance).delete()
-        except Exception as e:
-            print(e)
+        Profile.objects.filter(user=instance).delete()
     else:
         '''Remove sensitive data from the user'''
+        from chat.models import Message
+
         profile = Profile.objects.get(user=instance)
-        profile.user = User.objects.create_anonymous_user()
+        anonymous_user = User.objects.create_anonymous_user()
+        Message.objects.filter(sender_id=instance.id).update(
+            sender=anonymous_user,
+        )
+        profile.user = anonymous_user
         profile.first_name = ''
         profile.last_name = ''
         profile.bio = ''
