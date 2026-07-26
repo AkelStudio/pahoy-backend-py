@@ -131,46 +131,19 @@ class ContractRetrieveView(APIView):
             Response: 403 Forbidden if contract doesn't belong to user
             Response: 404 Not Found if contract doesn't exist
         """
-        try:
-            contract = self.get_contract_object(contract_id, request.user)
-            serializer = ContractSerializer(contract)
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        except Contract.DoesNotExist:
+        contract = Contract.objects.filter(id=contract_id).filter(
+            models.Q(client__profile__user=request.user) |
+            models.Q(gig__talent__profile__user=request.user)
+        ).first()
+
+        if contract is None:
             return Response(
                 {"detail": "Contract not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
-    def get_contract_object(self, contract_id, user):
-        """
-        Get contract object and verify ownership.
-
-        Args:
-            contract_id: UUID of the contract
-            user: Request user
-
-        Returns:
-            Contract: Contract object if ownership verified
-
-        Raises:
-            Contract.DoesNotExist: If contract doesn't exist or belongs to
-            another user
-        """
-        contract = Contract.objects.get(id=contract_id)
-
-        is_client = (
-            contract.client is not None
-            and contract.client.profile.user == user
-        )
-        is_talent = (
-            contract.gig is not None
-            and contract.gig.talent.profile.user == user
-        )
-
-        if not is_client and not is_talent:
-            raise Contract.DoesNotExist
-
-        return contract
+        serializer = ContractSerializer(contract)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class ContractCreateView(APIView):
@@ -304,46 +277,19 @@ class ContractDeleteView(APIView):
             Response: 403 Forbidden if contract doesn't belong to user
             Response: 404 Not Found if contract doesn't exist
         """
-        try:
-            contract = self.get_contract_object(contract_id, request.user)
-            contract.delete()
-            return Response(status=status.HTTP_204_NO_CONTENT)
-        except Contract.DoesNotExist:
+        contract = Contract.objects.filter(id=contract_id).filter(
+            models.Q(client__profile__user=request.user) |
+            models.Q(gig__talent__profile__user=request.user)
+        ).first()
+
+        if contract is None:
             return Response(
                 {"detail": "Contract not found"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
-    def get_contract_object(self, contract_id, user):
-        """
-        Get contract object and verify ownership.
-
-        Args:
-            contract_id: UUID of the contract
-            user: Request user
-
-        Returns:
-            Contract: Contract object if ownership verified
-
-        Raises:
-            Contract.DoesNotExist: If contract doesn't exist or belongs
-            to another user
-        """
-        contract = Contract.objects.get(id=contract_id)
-
-        is_client = (
-            contract.client is not None
-            and contract.client.profile.user == user
-        )
-        is_talent = (
-            contract.gig is not None
-            and contract.gig.talent.profile.user == user
-        )
-
-        if not is_client and not is_talent:
-            raise Contract.DoesNotExist
-
-        return contract
+        contract.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ContractAcceptView(APIView):
