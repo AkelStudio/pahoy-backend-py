@@ -133,10 +133,17 @@ Gig create/update serializers currently expose `name`, `description`, `images_ur
 | GET | `/retrieve/<uuid:contract_id>/` | Retrieve a contract |
 | POST | `/create/` | Create a `Propuesta`; price fields default from the Gig |
 | PATCH | `/update/<uuid:contract_id>/` | Update status or price fields |
-| DELETE | `/delete/<uuid:contract_id>/` | Delete an owned contract |
+| DELETE | `/delete/<uuid:contract_id>/` | Delete a contract |
 | PATCH | `/accept/<uuid:contract_id>/` | Assign current user as client and change `Propuesta` to `Activo` |
 
 Contract statuses are `Propuesta`, `Activo`, `Concluido`, `Confirmado`, `Disputa`, and `Cancelado`. Price types are `Fijo` and `Horas`.
+
+**Access control:** A user can list, retrieve, or delete a contract if they satisfy any of the following conditions:
+- They are the assigned **client** on the contract (`contract.client.profile.user`).
+- They are the **gig talent** who owns the gig linked to the contract (`contract.gig.talent.profile.user`).
+- They are a **participant** in a ChatRoom associated with the contract's gig (`contract.gig.chat_rooms.participants`).
+
+This allows both the talent and the prospective client to view a contract proposal before the client formally accepts it.
 
 ### Reviews — `/api/reviews/`
 
@@ -284,7 +291,6 @@ pahoy-backend/
 - Enable WebSocket chat after authentication and room-membership rules are defined.
 - Validate that an optional Message Contract belongs to the room's Gig and enforce production rate limits for message creation.
 - Re-enable and validate the review creation route after the contract/review lifecycle is finalized.
-- Harden ownership checks on contract update/accept and room message access before production use.
 
 ## Documentation and conventions
 
