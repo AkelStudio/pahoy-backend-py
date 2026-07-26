@@ -51,11 +51,12 @@ class ContractListView(PaginatedAPIView):
         """
         contracts = Contract.objects.all()
 
-        # Filter by current user (as client or gig talent)
+        # Filter by current user (as client, gig talent, or chatroom participant)
         contracts = contracts.filter(
             models.Q(client__profile__user=request.user) |
-            models.Q(gig__talent__profile__user=request.user)
-        )
+            models.Q(gig__talent__profile__user=request.user) |
+            models.Q(gig__chat_rooms__participants=request.user)
+        ).distinct()
 
         # Filter by status
         stat = request.query_params.get("status")
@@ -133,8 +134,9 @@ class ContractRetrieveView(APIView):
         """
         contract = Contract.objects.filter(id=contract_id).filter(
             models.Q(client__profile__user=request.user) |
-            models.Q(gig__talent__profile__user=request.user)
-        ).first()
+            models.Q(gig__talent__profile__user=request.user) |
+            models.Q(gig__chat_rooms__participants=request.user)
+        ).distinct().first()
 
         if contract is None:
             return Response(
@@ -279,8 +281,9 @@ class ContractDeleteView(APIView):
         """
         contract = Contract.objects.filter(id=contract_id).filter(
             models.Q(client__profile__user=request.user) |
-            models.Q(gig__talent__profile__user=request.user)
-        ).first()
+            models.Q(gig__talent__profile__user=request.user) |
+            models.Q(gig__chat_rooms__participants=request.user)
+        ).distinct().first()
 
         if contract is None:
             return Response(
