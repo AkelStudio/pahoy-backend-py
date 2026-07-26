@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from django.db import models
 from .serializers import (
     ContractSerializer,
+    ContractListSerializer,
     ContractCreateSerializer,
     ContractUpdateSerializer,
 )
@@ -104,7 +105,9 @@ class ContractListView(PaginatedAPIView):
 
         contracts = contracts.order_by("-created_at", "id")
         page = self.paginate_queryset(contracts)
-        serializer = ContractSerializer(page, many=True)
+        serializer = ContractListSerializer(
+            page, many=True, context={"request": request}
+        )
 
         return self.get_paginated_response(serializer.data)
 
