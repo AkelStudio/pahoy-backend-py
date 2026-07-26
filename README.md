@@ -60,7 +60,7 @@ Protected API endpoints require token authentication.
 
 ### Registration and token authentication
 
-1. `POST /api/auth/register/` with username, email, password, and password confirmation — returns user data plus an authentication token.
+1. `POST /api/auth/register/` with a username containing no whitespace, email, password, and password confirmation — returns user data plus an authentication token.
 2. Send `Authorization: Token <token>` with protected requests.
 3. Alternatively, `POST /api/auth/token/obtain/` with email and password returns user data plus a token.
 4. `POST /api/auth/token/refresh/` with the current token to rotate it.
@@ -96,8 +96,8 @@ All routes below are relative to the `/api/` prefix and require authentication u
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/retrieve/` | Retrieve authenticated Profile |
-| PATCH | `/update/` | Partially update profile and optional image |
+| GET | `/retrieve/` | Retrieve authenticated Profile, including the user's total `gig_count` |
+| PATCH | `/update/` | Partially update profile and optional image; response includes `gig_count` |
 
 ### Skills — `/api/skills/`
 

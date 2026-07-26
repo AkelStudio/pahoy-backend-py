@@ -1,9 +1,17 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from django.db.models import Count
 from rest_framework.permissions import IsAuthenticated
 
+from .models import Profile
 from .serializers import ProfileUpdateSerializer, ProfileViewSerializer
+
+
+def _profile_with_gig_count(user):
+    return Profile.objects.annotate(
+        gig_count=Count("talentprofile__gig", distinct=True),
+    ).get(user=user)
 
 
 class ProfileView(APIView):
@@ -31,7 +39,7 @@ class ProfileView(APIView):
             Response: 401 Unauthorized if not authenticated
         """
         try:
-            profile = request.user.profile
+            profile = _profile_with_gig_count(request.user)
             return Response(
                 ProfileViewSerializer(profile).data,
                 status=status.HTTP_200_OK
@@ -80,7 +88,7 @@ class ProfileUpdateView(APIView):
             Response: 401 Unauthorized if not authenticated
         """
         try:
-            profile = request.user.profile
+            profile = _profile_with_gig_count(request.user)
         except Exception:
             return Response(
                 {"detail": "Profile not found"},
@@ -95,6 +103,7 @@ class ProfileUpdateView(APIView):
         
         if serializer.is_valid():
             serializer.save()
+            profile = _profile_with_gig_count(request.user)
             return Response(
                 ProfileViewSerializer(profile).data,
                 status=status.HTTP_200_OK

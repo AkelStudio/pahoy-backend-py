@@ -698,6 +698,7 @@ class ProfileCRUDOperationsTest(TestCase):
         self.assertEqual(response.data["first_name"], "John")
         self.assertEqual(response.data["last_name"], "Doe")
         self.assertEqual(response.data["bio"], "Test bio")
+        self.assertEqual(response.data["gig_count"], 0)
 
     def test_retrieve_profile_all_fields(self):
         """Test profile includes all expected fields."""
@@ -710,7 +711,7 @@ class ProfileCRUDOperationsTest(TestCase):
             "id", "user", "first_name", "last_name",
             "birth_date", "bio", "phone_number", "profile_pic",
             "document_id", "created_at", "updated_at", "kyc_verified",
-            "kyc_verified_date", "onboarding_complete"
+            "kyc_verified_date", "onboarding_complete", "gig_count"
         }
         self.assertEqual(set(response.data.keys()), expected_fields)
 

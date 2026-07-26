@@ -2,6 +2,13 @@ import uuid
 from django.contrib.gis.db import models
 from django.contrib.gis.geos import Point
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.core.validators import RegexValidator
+
+
+username_no_whitespace_validator = RegexValidator(
+    regex=r"^\S+$",
+    message="Username cannot contain whitespace.",
+)
 
 
 class UserManager(BaseUserManager):
@@ -57,7 +64,8 @@ class User(AbstractBaseUser):
     username = models.CharField(
         max_length=150,
         unique=True,
-        help_text="Unique username for the user"
+        validators=[username_no_whitespace_validator],
+        help_text="Unique username without whitespace"
     )
     email = models.EmailField(
         unique=True,
@@ -102,6 +110,12 @@ class User(AbstractBaseUser):
     REQUIRED_FIELDS = ["username"]
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(username__regex=r"\s"),
+                name="user_username_no_whitespace",
+            ),
+        ]
         verbose_name = "User"
         verbose_name_plural = "Users"
 

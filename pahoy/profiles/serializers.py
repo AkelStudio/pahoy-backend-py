@@ -8,6 +8,8 @@ class ProfileViewSerializer(serializers.ModelSerializer):
     
     Returns all profile fields for read-only access.
     """
+
+    gig_count = serializers.IntegerField(read_only=True)
     
     class Meta:
         model = Profile
@@ -26,6 +28,7 @@ class ProfileViewSerializer(serializers.ModelSerializer):
             "kyc_verified",
             "kyc_verified_date",
             "onboarding_complete",
+            "gig_count",
         )
         read_only_fields = fields
 

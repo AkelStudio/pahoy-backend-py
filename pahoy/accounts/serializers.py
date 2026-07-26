@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from .authentication import authenticate_email
-from .models import User
+from .models import User, username_no_whitespace_validator
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -13,7 +13,8 @@ class RegisterSerializer(serializers.ModelSerializer):
     """
     
     username = serializers.CharField(
-        error_messages={"unique": "Username is already in use"}
+        error_messages={"unique": "Username is already in use"},
+        validators=[username_no_whitespace_validator],
     )
     email = serializers.EmailField(
         error_messages={"unique": "Email is already in use"}
