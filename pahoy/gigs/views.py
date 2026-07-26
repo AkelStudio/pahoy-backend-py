@@ -12,6 +12,7 @@ from django.contrib.gis.measure import D
 from talents.models import TalentProfile
 from .serializers import (
     GigSerializer,
+    GigRetrieveSerializer,
     GigListSerializer,
     GigCreateSerializer,
     GigUpdateSerializer,
@@ -113,8 +114,10 @@ class GigRetrieveView(APIView):
             Response: 404 Not Found if gig doesn't exist
         """
         try:
-            gig = Gig.objects.get(id=gig_id)
-            serializer = GigSerializer(gig)
+            gig = Gig.objects.select_related(
+                "talent__profile__user"
+            ).get(id=gig_id)
+            serializer = GigRetrieveSerializer(gig)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Gig.DoesNotExist:
             return Response(
@@ -401,7 +404,10 @@ class GigSearchView(PaginatedAPIView):
             
             # Filter gigs within distance
             gigs = (
-                Gig.objects.filter(is_active=True)
+                Gig.objects.filter(
+                    is_active=True,
+                    talent__profile__user__is_anonymous=False
+                )
                 .annotate(
                     distance=Distance(
                         "talent__profile__user__location",

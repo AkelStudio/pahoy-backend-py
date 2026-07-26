@@ -2,6 +2,28 @@ from rest_framework import serializers
 from .models import Gig
 
 
+class GigTalentInfoSerializer(serializers.Serializer):
+    """Public talent profile details included in a gig retrieve response."""
+
+    first_name = serializers.CharField(allow_null=True, read_only=True)
+    last_name = serializers.CharField(allow_null=True, read_only=True)
+    bio = serializers.CharField(allow_null=True, read_only=True)
+    location = serializers.SerializerMethodField()
+
+    def get_location(self, profile):
+        """Return the user's location in the project's GeoJSON format."""
+        if profile.user is None or profile.user.location is None:
+            return None
+
+        return {
+            "type": "Point",
+            "coordinates": [
+                profile.user.location.x,
+                profile.user.location.y,
+            ],
+        }
+
+
 class GigSerializer(serializers.ModelSerializer):
     """
     Serializer for gig objects.
@@ -27,6 +49,21 @@ class GigSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at", "talent")
+
+
+class GigRetrieveSerializer(GigSerializer):
+    """Detailed gig response including public talent profile information."""
+
+    talent_info = GigTalentInfoSerializer(
+        source="talent.profile",
+        read_only=True,
+    )
+
+    class Meta(GigSerializer.Meta):
+        fields = GigSerializer.Meta.fields + ("talent_info",)
+        read_only_fields = GigSerializer.Meta.read_only_fields + (
+            "talent_info",
+        )
 
 
 class GigListSerializer(serializers.ModelSerializer):
