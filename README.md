@@ -116,14 +116,14 @@ All routes below are relative to the `/api/` prefix and require authentication u
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/list/?talent=<uuid>` | List gigs for an owned talent profile |
-| GET | `/retrieve/<uuid:gig_id>/` | Retrieve a gig |
+| GET | `/retrieve/<uuid:gig_id>/` | Retrieve a gig with talent profile details and user location |
 | POST | `/create/` | Create a gig for the authenticated TalentProfile |
 | PATCH | `/update/<uuid:gig_id>/` | Update an owned gig |
 | DELETE | `/delete/<uuid:gig_id>/` | Delete an owned gig |
 | GET | `/search/` | Search active gigs by location and text |
 | GET | `/my-gigs/` | List own gigs; optional `is_active=true|false` |
 
-Gig create/update serializers currently expose `name`, `description`, `images_uris`, `price`, `is_active`, and `tags`. The model fields `gig_front_img` and `price_type` are not exposed by those serializers yet.
+Gig create/update serializers currently expose `name`, `description`, `images_uris`, `price`, `is_active`, and `tags`. The model fields `gig_front_img` and `price_type` are not exposed by those serializers yet. The single-gig retrieve response additionally includes `talent_info` with the talent's `first_name`, `last_name`, `bio`, and user `location`. Location coordinates use GeoJSON `[longitude, latitude]` order, and profile fields may be null.
 
 ### Contracts — `/api/contracts/`
 
@@ -153,7 +153,7 @@ Contract statuses are `Propuesta`, `Activo`, `Concluido`, `Confirmado`, `Disputa
 
 | Method | Route | Purpose |
 |---|---|---|
-| GET | `/search/` | Search TalentProfiles by location, ordered by distance |
+| GET | `/search/` | Search non-anonymous TalentProfiles by location, ordered by distance |
 
 ### Chat — `/api/chat/`
 
@@ -167,7 +167,7 @@ The current chat implementation is REST-based message synchronization. WebSocket
 
 ## Geolocation behavior
 
-Skills, gigs, and talents use the authenticated user's `User.location` unless both `latitude` and `longitude` are supplied. The supplied coordinates override the stored location. The current view default for `distance` is 5 km.
+Skills, gigs, and talents use the authenticated user's `User.location` unless both `latitude` and `longitude` are supplied. The supplied coordinates override the stored location. The current view default for `distance` is 5 km. Talent search excludes every `TalentProfile` associated with a user whose `is_anonymous` flag is true, including profiles retained after account deletion.
 
 Search implementation uses PostGIS `Point`, `dwithin`, and `Distance`; results are ordered by calculated distance where the view annotates it.
 
