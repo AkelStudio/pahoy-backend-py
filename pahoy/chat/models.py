@@ -44,6 +44,16 @@ class ChatRoom(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['gig', 'client_user'],
+                condition=(
+                    models.Q(gig__isnull=False)
+                    & models.Q(client_user__isnull=False)
+                ),
+                name='unique_chatroom_gig_client',
+            ),
+        ]
         indexes = [
             models.Index(fields=['gig']),
             models.Index(fields=['is_active']),

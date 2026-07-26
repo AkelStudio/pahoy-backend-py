@@ -160,11 +160,11 @@ Contract statuses are `Propuesta`, `Activo`, `Concluido`, `Confirmado`, `Disputa
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/rooms/` | List rooms containing the authenticated User |
-| POST | `/rooms/create/` | Create a room for a Gig; the requester becomes `client_user` and a participant |
+| POST | `/rooms/create/` | Create or retrieve the single room for a Gig and client pair; new rooms contain the requester and Gig owner |
 | GET | `/rooms/<uuid:room_id>/messages/?page=<number>` | Retrieve paginated messages, newest first; use `next`/`previous` for history |
 | POST | `/rooms/<uuid:room_id>/messages/` | Send a message with optional attachment and Contract association |
 
-The current chat implementation is REST-based room and message synchronization. WebSocket integration is not active and the old consumer is not present. Authenticated users can create a ChatRoom for a Gig; the requester is stored in `client_user` and added to `participants` together with the Gig owner's User. Message retrieval is page-number paginated with a default page size of 20, ordered newest first, and restricted to room participants. Message creation derives the room and sender server-side, accepts optional attachments and Contracts, and rejects Contracts that do not belong to the room's Gig. Message senders are linked directly to User records, and each Message may optionally reference a Contract; deleting that Contract sets the message relation to null. Deleting a User anonymizes the related Profile and reassigns that user's Messages to the same anonymous replacement User.
+The current chat implementation is REST-based room and message synchronization. WebSocket integration is not active and the old consumer is not present. Authenticated users can create or retrieve one ChatRoom per Gig and client pair; the requester is stored in `client_user` and new rooms contain the requester plus the Gig owner's User in `participants`. Repeating the request for the same pair returns the existing room with `200` and preserves its name and UUID. A talent cannot create a room for their own Gig. Message retrieval is page-number paginated with a default page size of 20, ordered newest first, and restricted to room participants. Message creation derives the room and sender server-side, accepts optional attachments and Contracts, and rejects Contracts that do not belong to the room's Gig. Message senders are linked directly to User records, and each Message may optionally reference a Contract; deleting that Contract sets the message relation to null. Deleting a User anonymizes the related Profile and reassigns that user's Messages to the same anonymous replacement User.
 
 ## Geolocation behavior
 

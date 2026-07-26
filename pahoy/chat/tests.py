@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -73,6 +74,92 @@ class ChatRoomCreateViewTests(TestCase):
         self.assertIn("gig", missing_gig_response.data)
         self.assertEqual(invalid_gig_response.status_code, 400)
         self.assertIn("gig", invalid_gig_response.data)
+
+    def test_create_room_is_idempotent_for_same_client_and_gig(self):
+        self.api_client.force_authenticate(user=self.client_user)
+
+        first_response = self.api_client.post(
+            "/api/chat/rooms/create/",
+            {"name": "Original name", "gig": str(self.gig.id)},
+            format="json",
+        )
+        retry_response = self.api_client.post(
+            "/api/chat/rooms/create/",
+            {"name": "Changed name", "gig": str(self.gig.id)},
+            format="json",
+        )
+
+        self.assertEqual(first_response.status_code, 201)
+        self.assertEqual(retry_response.status_code, 200)
+        self.assertEqual(
+            retry_response.data["id"],
+            first_response.data["id"],
+        )
+        self.assertEqual(retry_response.data["name"], "Original name")
+        self.assertEqual(ChatRoom.objects.filter(gig=self.gig).count(), 1)
+
+    def test_different_clients_can_create_rooms_for_same_gig(self):
+        self.api_client.force_authenticate(user=self.client_user)
+        first_response = self.api_client.post(
+            "/api/chat/rooms/create/",
+            {"gig": str(self.gig.id)},
+            format="json",
+        )
+
+        other_client = User.objects.create_user(
+            username="another-client",
+            email="another-client@example.com",
+            password="password123",
+        )
+        self.api_client.force_authenticate(user=other_client)
+        second_response = self.api_client.post(
+            "/api/chat/rooms/create/",
+            {"gig": str(self.gig.id)},
+            format="json",
+        )
+
+        self.assertEqual(first_response.status_code, 201)
+        self.assertEqual(second_response.status_code, 201)
+        self.assertNotEqual(
+            first_response.data["id"],
+            second_response.data["id"],
+        )
+        self.assertEqual(ChatRoom.objects.filter(gig=self.gig).count(), 2)
+        second_room = ChatRoom.objects.get(id=second_response.data["id"])
+        self.assertCountEqual(
+            second_room.participants.values_list("id", flat=True),
+            [other_client.id, self.talent_user.id],
+        )
+
+    def test_create_room_rejects_self_owned_gig(self):
+        self.api_client.force_authenticate(user=self.talent_user)
+
+        response = self.api_client.post(
+            "/api/chat/rooms/create/",
+            {"gig": str(self.gig.id)},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("gig", response.data)
+        self.assertFalse(
+            ChatRoom.objects.filter(gig=self.gig).exists()
+        )
+
+    def test_database_rejects_duplicate_gig_client_pair(self):
+        ChatRoom.objects.create(
+            name="Existing room",
+            client_user=self.client_user,
+            gig=self.gig,
+        )
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                ChatRoom.objects.create(
+                    name="Duplicate room",
+                    client_user=self.client_user,
+                    gig=self.gig,
+                )
 
     def test_create_room_requires_authentication(self):
         response = self.api_client.post(

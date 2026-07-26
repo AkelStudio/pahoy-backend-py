@@ -1,3 +1,5 @@
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -24,12 +26,28 @@ class ChatRoomCreateView(APIView):
             )
 
         gig = serializer.validated_data['gig']
-        room = ChatRoom.objects.create(
-            name=serializer.validated_data.get('name', ''),
-            client_user=request.user,
-            gig=gig,
-        )
-        room.participants.add(request.user, gig.talent.profile.user)
+        try:
+            gig_owner = gig.talent.profile.user
+        except ObjectDoesNotExist:
+            return Response(
+                {'gig': ['Gig owner could not be resolved.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if gig_owner.id == request.user.id:
+            return Response(
+                {'gig': ['You cannot create a chat room for your own Gig.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            room, created = ChatRoom.objects.get_or_create(
+                gig=gig,
+                client_user=request.user,
+                defaults={
+                    'name': serializer.validated_data.get('name', ''),
+                },
+            )
+            room.participants.add(request.user, gig_owner)
 
         response_serializer = ChatRoomSerializer(
             ChatRoom.objects.select_related(
@@ -39,7 +57,11 @@ class ChatRoomCreateView(APIView):
         )
         return Response(
             response_serializer.data,
-            status=status.HTTP_201_CREATED,
+            status=(
+                status.HTTP_201_CREATED
+                if created
+                else status.HTTP_200_OK
+            ),
         )
 
 
