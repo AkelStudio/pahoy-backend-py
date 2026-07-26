@@ -1,4 +1,3 @@
-from rest_framework.views import APIView
 from rest_framework.response import Response
 from pahoy.pagination import PaginatedAPIView
 from rest_framework import status
@@ -76,6 +75,7 @@ class TalentSearchView(PaginatedAPIView):
             client_point = Point(lon, lat, srid=4326)
 
             talents = TalentProfile.objects.filter(
+                profile__user__is_anonymous=False,
                 profile__user__location__dwithin=(
                     client_point,
                     D(km=dist)
