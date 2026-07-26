@@ -48,6 +48,7 @@ class GigRetrieveViewTest(TestCase):
                 "first_name": "Jane",
                 "last_name": "Doe",
                 "bio": "Experienced designer",
+                "profile_pic": None,
                 "location": {
                     "type": "Point",
                     "coordinates": [-73.9857, 40.7484],
@@ -74,6 +75,7 @@ class GigRetrieveViewTest(TestCase):
                 "first_name": None,
                 "last_name": None,
                 "bio": None,
+                "profile_pic": None,
                 "location": {
                     "type": "Point",
                     "coordinates": [-73.9857, 40.7484],

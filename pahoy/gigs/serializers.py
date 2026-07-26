@@ -8,6 +8,7 @@ class GigTalentInfoSerializer(serializers.Serializer):
     first_name = serializers.CharField(allow_null=True, read_only=True)
     last_name = serializers.CharField(allow_null=True, read_only=True)
     bio = serializers.CharField(allow_null=True, read_only=True)
+    profile_pic = serializers.ImageField(allow_null=True, read_only=True)
     location = serializers.SerializerMethodField()
 
     def get_location(self, profile):

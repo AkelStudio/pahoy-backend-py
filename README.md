@@ -123,7 +123,7 @@ All routes below are relative to the `/api/` prefix and require authentication u
 | GET | `/search/` | Search active gigs by location and text |
 | GET | `/my-gigs/` | List own gigs; optional `is_active=true|false` |
 
-Gig create/update serializers currently expose `name`, `description`, `images_uris`, `price`, `is_active`, and `tags`. The model fields `gig_front_img` and `price_type` are not exposed by those serializers yet. The single-gig retrieve response additionally includes `talent_info` with the talent's `first_name`, `last_name`, `bio`, and user `location`. Location coordinates use GeoJSON `[longitude, latitude]` order, and profile fields may be null.
+Gig create/update serializers currently expose `name`, `description`, `images_uris`, `price`, `is_active`, and `tags`. The model fields `gig_front_img` and `price_type` are not exposed by those serializers yet. The single-gig retrieve response additionally includes `talent_info` with the talent's `first_name`, `last_name`, `bio`, `profile_pic`, and user `location`. Location coordinates use GeoJSON `[longitude, latitude]` order, and profile fields may be null.
 
 ### Contracts — `/api/contracts/`
 
