@@ -13,7 +13,7 @@ class UserAdmin(BaseUserAdmin):
     """
     
     # Fields to display in the user list view
-    list_display = ("username", "email", "location", "is_staff", "is_admin", "is_active", "created_at")
+    list_display = ("username", "email", "is_staff", "is_admin", "is_active", "created_at")
     list_filter = ("is_staff", "is_admin", "is_active", "created_at")
     
     # Fields to search in the admin list view
