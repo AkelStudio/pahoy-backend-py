@@ -49,7 +49,10 @@ class ContractListView(PaginatedAPIView):
             Response: 401 Unauthorized if not authenticated
             Response: 400 Bad Request on invalid filter parameters
         """
-        contracts = Contract.objects.all()
+        contracts = Contract.objects.select_related(
+            "client__profile__user",
+            "gig__talent__profile__user",
+        )
 
         # Filter by current user (as client, gig talent, or chatroom participant)
         contracts = contracts.filter(
@@ -132,7 +135,10 @@ class ContractRetrieveView(APIView):
             Response: 403 Forbidden if contract doesn't belong to user
             Response: 404 Not Found if contract doesn't exist
         """
-        contract = Contract.objects.filter(id=contract_id).filter(
+        contract = Contract.objects.select_related(
+            "client__profile__user",
+            "gig__talent__profile__user",
+        ).filter(id=contract_id).filter(
             models.Q(client__profile__user=request.user) |
             models.Q(gig__talent__profile__user=request.user) |
             models.Q(gig__chat_rooms__participants=request.user)
@@ -279,7 +285,10 @@ class ContractDeleteView(APIView):
             Response: 403 Forbidden if contract doesn't belong to user
             Response: 404 Not Found if contract doesn't exist
         """
-        contract = Contract.objects.filter(id=contract_id).filter(
+        contract = Contract.objects.select_related(
+            "client__profile__user",
+            "gig__talent__profile__user",
+        ).filter(id=contract_id).filter(
             models.Q(client__profile__user=request.user) |
             models.Q(gig__talent__profile__user=request.user) |
             models.Q(gig__chat_rooms__participants=request.user)

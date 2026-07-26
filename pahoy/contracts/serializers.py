@@ -6,8 +6,12 @@ class ContractSerializer(serializers.ModelSerializer):
     """
     Serializer for contract objects.
 
-    Returns all contract fields including status and price choices.
+    Returns all contract fields including status, price choices,
+    and the client/talent usernames for display.
     """
+
+    client_username = serializers.SerializerMethodField()
+    talent_username = serializers.SerializerMethodField()
 
     class Meta:
         model = Contract
@@ -15,6 +19,8 @@ class ContractSerializer(serializers.ModelSerializer):
             "id",
             "gig",
             "client",
+            "client_username",
+            "talent_username",
             "status",
             "price",
             "price_type",
@@ -22,6 +28,16 @@ class ContractSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at", "client")
+
+    def get_client_username(self, obj):
+        if obj.client and obj.client.profile and obj.client.profile.user:
+            return obj.client.profile.user.username
+        return None
+
+    def get_talent_username(self, obj):
+        if obj.gig and obj.gig.talent and obj.gig.talent.profile and obj.gig.talent.profile.user:
+            return obj.gig.talent.profile.user.username
+        return None
 
 
 class ContractCreateSerializer(serializers.ModelSerializer):

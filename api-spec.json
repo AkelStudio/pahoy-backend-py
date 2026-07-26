@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "PaHoy API",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "API contract generated from the currently routed Django REST Framework endpoints. The URL configuration, views, serializers, and models are the source of truth. Protected API operations use DRF TokenAuthentication. Collection endpoints use DRF page-number pagination with a default page size of 20. Blog, KYC, knowledge, support, billing, and payment models exist or are planned, but no public API routes for them are currently exposed."
   },
   "servers": [
@@ -539,6 +539,16 @@
               }
             ],
             "nullable": true
+          },
+          "client_username": {
+            "type": "string",
+            "nullable": true,
+            "description": "Username of the assigned client, or null if no client yet."
+          },
+          "talent_username": {
+            "type": "string",
+            "nullable": true,
+            "description": "Username of the gig talent, or null if the gig relationship is missing."
           },
           "status": {
             "type": "string",
