@@ -158,7 +158,16 @@ class ContractRetrieveView(APIView):
         """
         contract = Contract.objects.get(id=contract_id)
 
-        if contract.client.profile.user != user:
+        is_client = (
+            contract.client is not None
+            and contract.client.profile.user == user
+        )
+        is_talent = (
+            contract.gig is not None
+            and contract.gig.talent.profile.user == user
+        )
+
+        if not is_client and not is_talent:
             raise Contract.DoesNotExist
 
         return contract
@@ -322,7 +331,16 @@ class ContractDeleteView(APIView):
         """
         contract = Contract.objects.get(id=contract_id)
 
-        if contract.client.profile.user != user:
+        is_client = (
+            contract.client is not None
+            and contract.client.profile.user == user
+        )
+        is_talent = (
+            contract.gig is not None
+            and contract.gig.talent.profile.user == user
+        )
+
+        if not is_client and not is_talent:
             raise Contract.DoesNotExist
 
         return contract
