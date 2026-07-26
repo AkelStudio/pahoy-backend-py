@@ -30,9 +30,9 @@ class ReviewListSerializer(serializers.ModelSerializer):
     Includes contract summary for context.
     """
     contract_id = serializers.UUIDField(source="contract.id")
-    gig_name = serializers.CharField(source="contract.gig.name")
-    client_name = serializers.CharField(source="contract.client.profile.user.username")
-    talent_name = serializers.CharField(source="contract.gig.talent.profile.user.username")
+    gig_name = serializers.SerializerMethodField()
+    client_name = serializers.SerializerMethodField()
+    talent_name = serializers.SerializerMethodField()
     
     class Meta:
         model = ContractCrossReview
@@ -48,6 +48,26 @@ class ReviewListSerializer(serializers.ModelSerializer):
             "talent_satisfaction",
         )
         read_only_fields = ("id",)
+
+    def get_gig_name(self, obj):
+        if obj.contract and obj.contract.gig:
+            return obj.contract.gig.name
+        return None
+
+    def get_client_name(self, obj):
+        if (obj.contract and obj.contract.client
+                and obj.contract.client.profile
+                and obj.contract.client.profile.user):
+            return obj.contract.client.profile.user.username
+        return None
+
+    def get_talent_name(self, obj):
+        if (obj.contract and obj.contract.gig
+                and obj.contract.gig.talent
+                and obj.contract.gig.talent.profile
+                and obj.contract.gig.talent.profile.user):
+            return obj.contract.gig.talent.profile.user.username
+        return None
 
 
 class ReviewCreateSerializer(serializers.ModelSerializer):

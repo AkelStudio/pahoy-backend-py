@@ -46,12 +46,15 @@ class ReviewListView(PaginatedAPIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        reviews = ContractCrossReview.objects.filter(
+        reviews = ContractCrossReview.objects.select_related(
+            "contract__client__profile__user",
+            "contract__gig__talent__profile__user",
+        ).filter(
             contract__gig__id=gig_id
         ).order_by("id")
 
         page = self.paginate_queryset(reviews)
-        serializer = ReviewSerializer(page, many=True)
+        serializer = ReviewListSerializer(page, many=True)
         return self.get_paginated_response(serializer.data)
 
 
