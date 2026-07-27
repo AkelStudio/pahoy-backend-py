@@ -20,6 +20,10 @@ CORS_ALLOWED_ORIGINS = [
     'http://127.0.0.1:8000',
     'https://pahoy.online',
     'https://api.pahoy.online',
+    'http://localhost:8100',
+    'capacitor://localhost',
+    'https://localhost',
+    'http://localhost'
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -65,6 +69,10 @@ CSRF_TRUSTED_ORIGINS = [
     'http://127.0.0.1:8000',
     'https://pahoy.online',
     'https://api.pahoy.online',
+    'http://localhost:8100',
+    'capacitor://localhost',
+    'https://localhost',
+    'http://localhost'
 ]
 
 # Disable CSRF for token-based authentication
