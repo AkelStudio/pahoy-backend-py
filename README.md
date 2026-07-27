@@ -2,7 +2,7 @@
 
 PaHoy is a Django REST API for a location-aware freelancing platform. Clients discover nearby Talents, Skills, and Gigs; authenticated users can manage profiles and marketplace activity through session or token authentication.
 
-> **Documentation source of truth:** the routed URL configuration, views, serializers, and models. The complete frontend contract is in [`../api-spec.json`](../api-spec.json) and [`../openapi.yaml`](../openapi.yaml). See [`../API-SPEC-README.md`](../API-SPEC-README.md) for the handoff summary.
+> **Documentation source of truth:** the routed URL configuration, views, serializers, and models. The complete frontend contract is in [`api-spec.json`](api-spec.json).
 
 ## Current implementation
 
@@ -219,6 +219,40 @@ All application primary keys use UUIDs where implemented. User location uses WGS
 - PostgreSQL with the PostGIS extension
 - `createdb`, GDAL, and the platform's required system libraries
 
+### Environment variables
+
+The application requires certain environment variables to run. Copy `.env.example` to `.env` and fill in the values:
+
+```bash
+cp .env.example .env
+```
+
+#### Required (all environments)
+
+| Variable | Description |
+|----------|-------------|
+| `DJANGO_SECRET_KEY` | Django secret key for cryptographic signing. Generate one with `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"` |
+
+#### Development (local `.env`)
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DB_NAME` | `pahoy_dev` | PostgreSQL database name |
+| `DB_USER` | `postgres` | Database user |
+| `DB_PASSWORD` | _(empty)_ | Database password |
+| `DB_HOST` | `localhost` | Database host |
+| `DB_PORT` | `5432` | Database port |
+
+#### Production (Elastic Beanstalk environment properties)
+
+| Variable | Description |
+|----------|-------------|
+| `DJANGO_SECRET_KEY` | Django secret key (use a strong, unique value) |
+| `AWS_STORAGE_BUCKET_NAME` | S3 bucket name for media and static files |
+| `AWS_S3_CUSTOM_DOMAIN` | _(optional)_ Custom S3 domain; auto-generated from bucket name if omitted |
+| `AWS_DB_SECRET_NAME` | _(optional, default: `PaHoyDbCredentials`)_ AWS Secrets Manager secret name for DB credentials |
+| `AWS_REGION` | _(optional, default: `us-east-1`)_ AWS region |
+
 ### Installation
 
 ```bash
@@ -294,11 +328,9 @@ pahoy-backend/
 
 ## Documentation and conventions
 
-- OpenAPI contract: `../api-spec.json` and `../openapi.yaml`.
-- Frontend handoff: `../API-SPEC-README.md`.
-- Product user flows: `../USER_STORIES.md`.
+- OpenAPI contract: [`api-spec.json`](api-spec.json).
 - Commit messages follow Angular Conventional Commits, for example `feat(chat): add room membership checks`.
-- Do not commit secrets from `.env` or private deployment keys.
+- Do not commit secrets or private deployment keys. All sensitive values must be provided via environment variables.
 
 ## License
 
