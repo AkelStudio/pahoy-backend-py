@@ -7,40 +7,24 @@ import os
 DEBUG = True
 
 ALLOWED_HOSTS = [
-    'http://127.0.0.1:3000',
-    'http://localhost:3000',
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:5174',
-    'http://127.0.0.1:5174',
-    'http://localhost:8000',
-    'http://127.0.0.1:8000',
-    'https://pahoy.online',
-    'https://api.pahoy.online',
-    'http://localhost:8100',
-    'capacitor://localhost',
-    'https://localhost',
-    'http://localhost',
-    'https://app.pahoy.online',
+    'http://app.pahoy.online/',
+    'https://app.pahoy.online/',
+    'https://localhost/',
+    'http://localhost/',
+    'http://localhost:5173/',
+    'http://localhost:8100/',
+    'capacitor://localhost', 
     ]
 
 # CORS Configuration
 CORS_ALLOWED_ORIGINS = [
-    'http://127.0.0.1:3000',
-    'http://localhost:3000',
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:5174',
-    'http://127.0.0.1:5174',
-    'http://localhost:8000',
-    'http://127.0.0.1:8000',
-    'https://pahoy.online',
-    'https://api.pahoy.online',
-    'http://localhost:8100',
-    'capacitor://localhost',
-    'https://localhost',
-    'http://localhost',
-    'https://app.pahoy.online',
+    'http://app.pahoy.online/',
+    'https://app.pahoy.online/',
+    'https://localhost/',
+    'http://localhost/',
+    'http://localhost:5173/',
+    'http://localhost:8100/',
+    'capacitor://localhost', 
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -76,21 +60,13 @@ CSRF_COOKIE_SECURE = True
 
 # CSRF trusted origins
 CSRF_TRUSTED_ORIGINS = [
-    'http://127.0.0.1:3000',
-    'http://localhost:3000',
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:5174',
-    'http://127.0.0.1:5174',
-    'http://localhost:8000',
-    'http://127.0.0.1:8000',
-    'https://pahoy.online',
-    'https://api.pahoy.online',
-    'http://localhost:8100',
-    'capacitor://localhost',
-    'https://localhost',
-    'http://localhost',
-    'https://app.pahoy.online',
+    'http://app.pahoy.online/',
+    'https://app.pahoy.online/',
+    'https://localhost/',
+    'http://localhost/',
+    'http://localhost:5173/',
+    'http://localhost:8100/',
+    'capacitor://localhost', 
 ]
 
 # Disable CSRF for token-based authentication
