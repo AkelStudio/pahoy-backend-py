@@ -7,13 +7,15 @@ import os
 DEBUG = True
 
 ALLOWED_HOSTS = [
+    'api.pahoy.online',
+    'app.pahoy.online',
     'http://app.pahoy.online/',
     'https://app.pahoy.online/',
     'https://localhost/',
     'http://localhost/',
     'http://localhost:5173/',
     'http://localhost:8100/',
-    'capacitor://localhost', 
+    'capacitor://localhost',
     ]
 
 # CORS Configuration
@@ -24,7 +26,7 @@ CORS_ALLOWED_ORIGINS = [
     'http://localhost/',
     'http://localhost:5173/',
     'http://localhost:8100/',
-    'capacitor://localhost', 
+    'capacitor://localhost',
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -66,7 +68,7 @@ CSRF_TRUSTED_ORIGINS = [
     'http://localhost/',
     'http://localhost:5173/',
     'http://localhost:8100/',
-    'capacitor://localhost', 
+    'capacitor://localhost',
 ]
 
 # Disable CSRF for token-based authentication
