@@ -4,7 +4,7 @@ from botocore.exceptions import ClientError
 import os
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 ALLOWED_HOSTS = [
     'api.pahoy.online',
@@ -75,8 +75,8 @@ CSRF_TRUSTED_ORIGINS = [
 CSRF_COOKIE_HTTPONLY = False  # Allow JavaScript to read CSRF token if needed
 
 # AWS DB access
-DB_SECRET_NAME = "***REMOVED_SECRET_NAME***"
-AWS_REGION = "us-east-1"
+DB_SECRET_NAME = os.getenv("AWS_DB_SECRET_NAME", "***REMOVED_SECRET_NAME***")
+AWS_REGION = os.getenv("AWS_REGION", "us-east-1")
 
 
 def get_db_secret():
@@ -111,9 +111,9 @@ STORAGES = {
     },
 }
 
-AWS_STORAGE_BUCKET_NAME = '***REMOVED_BUCKET***'
+AWS_STORAGE_BUCKET_NAME = os.getenv('AWS_STORAGE_BUCKET_NAME')
 
-AWS_S3_CUSTOM_DOMAIN = '***REMOVED_BUCKET***.s3.us-east-1.amazonaws.com'
+AWS_S3_CUSTOM_DOMAIN = os.getenv('AWS_S3_CUSTOM_DOMAIN', f'{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_REGION}.amazonaws.com')
 
 AWS_LOCATION = 'static'
 

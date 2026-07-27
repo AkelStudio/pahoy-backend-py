@@ -1,5 +1,6 @@
 .venv
 dev.py
+pahoy/pahoy/dev.py
 __pycache__
 .env
 others
